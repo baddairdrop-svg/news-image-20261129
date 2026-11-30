@@ -69,6 +69,51 @@ def _waves(cv, x, y, w, n, color=WHITE):
         cv.line(wx + 4, wy + 3, wx + 16, wy + 3, color, 2)
 
 
+def _shadow(cv, x, y, w, h, alpha=0.22, color=(30, 28, 40)):
+    """Soft cast shadow: translucent dark wash with feathered edge."""
+    for yy in range(y, y + h):
+        a = alpha * (1 - (yy - y) / max(1, h) * 0.5)
+        for xx in range(x, x + w):
+            cv.blend(xx, yy, color, a)
+
+
+def _hatch(cv, x, y, w, h, color, gap=6, vertical=False):
+    """Fine texture lines (brickwork, panel seams, rigging)."""
+    if vertical:
+        for xx in range(x, x + w, gap):
+            cv.line(xx, y, xx, y + h, color, 1)
+    else:
+        for yy in range(y, y + h, gap):
+            cv.line(x, yy, x + w, yy, color, 1)
+
+
+def _fg_heads(cv, x, y, w, n, color=(40, 36, 44)):
+    """Foreground crowd silhouettes along the bottom edge."""
+    for i in range(n):
+        cx = x + 14 + i * (w - 28) // max(1, n - 1)
+        r = 7 + (i % 3) * 2
+        cv.circle(cx, y, r, color)
+        cv.rect(cx - r, y, r * 2, r + 4, color)
+
+
+def _reflect(cv, x, y, w, color=(210, 228, 244)):
+    """Broken light streaks on water below an object."""
+    for i in range(6):
+        rx = x + (i * 17) % max(12, w - 14)
+        cv.line(rx, y + i * 3, rx + 12 - (i % 3) * 3, y + i * 3,
+                color, 2)
+
+
+def _glow(cv, cx, cy, r, color=(255, 200, 110)):
+    """Concentric translucent halo (engine glow, lamps)."""
+    for i in range(4, 0, -1):
+        rr = r * i // 4
+        for yy in range(cy - rr, cy + rr):
+            for xx in range(cx - rr, cx + rr):
+                if (xx - cx) ** 2 + (yy - cy) ** 2 <= rr * rr:
+                    cv.blend(xx, yy, color, 0.10)
+
+
 # ------------------------------------------------------------ scenes
 
 def scene_spain(cv, x, y, w, h):
@@ -97,6 +142,7 @@ def scene_spain(cv, x, y, w, h):
           [(198, 40, 44), (242, 196, 52), (242, 196, 52), (198, 40, 44)])
     # crowd with ballots on the steps
     cv.rect(x, y + h - 22, w, 22, (196, 170, 138))
+    _hatch(cv, x, y + h - 22, w, 22, (178, 152, 120), gap=5)
     for i in range(6):
         px = x + 22 + i * (w - 44) // 5
         _person(cv, px, y + h - 4, 8,
@@ -105,6 +151,12 @@ def scene_spain(cv, x, y, w, h):
     # ballot box front left
     cv.rect(x + 10, y + h - 34, 30, 24, NAVY)
     cv.rect(x + 16, y + h - 44, 18, 11, WHITE)
+    # street lamps + foreground crowd silhouettes (depth)
+    for lx in (x + 30, x + w - 34):
+        cv.line(lx, y + h - 30, lx, y + h - 52, INK2, 2)
+        _glow(cv, lx, y + h - 54, 9)
+        cv.circle(lx, y + h - 54, 3, (252, 230, 160))
+    _fg_heads(cv, x, y + h - 2, w, 7)
 
 
 def scene_taiwan(cv, x, y, w, h):
@@ -142,6 +194,16 @@ def scene_taiwan(cv, x, y, w, h):
     cv.rect(x + 10, y + 10, 30, 7, (198, 40, 44))
     for i in range(4):
         cv.rect(x + 14, y + 22 + i * 6, 22, 2, GREY)
+    # map texture: contour lines + compass + reflection
+    for i in range(4):
+        cv.line(x + 6, y + 40 + i * 16, x + w // 4 - 4, y + 34 + i * 16,
+                (186, 162, 118), 1)
+        cv.line(x + w * 3 // 4 + 6, y + 40 + i * 14, x + w - 16,
+                y + 48 + i * 14, (80, 130, 80), 1)
+    _reflect(cv, sx - 6, sy + 14, 60)
+    cv.circle(x + w - 18, y + 16, 7, WHITE)
+    cv.poly([(x + w - 18, y + 10), (x + w - 15, y + 18),
+             (x + w - 21, y + 18)], RED)
 
 
 def scene_kharkiv(cv, x, y, w, h):
@@ -185,6 +247,17 @@ def scene_kharkiv(cv, x, y, w, h):
     _person(cv, x + 30, y + h - 4, 9, (240, 140, 30))
     _person(cv, x + 52, y + h - 4, 9, (240, 140, 30))
     cv.rect(x + 38, y + h - 14, 22, 4, (200, 60, 50))
+    # brick texture on the standing wall + smoke shadow wash
+    _hatch(cv, fx + 4, fy + 44, fw // 2 - 8, fh - 48, (152, 142, 132),
+           gap=6)
+    _hatch(cv, fx + 4, fy + 44, fw // 2 - 8, fh - 48, (152, 142, 132),
+           gap=9, vertical=True)
+    _shadow(cv, fx + fw // 2, fy + 20, fw // 2 - 4, fh - 24, alpha=0.16)
+    # foreground rubble silhouettes
+    for i in range(5):
+        dx = x + 6 + i * (w - 20) // 4
+        cv.poly([(dx, y + h), (dx + 10, y + h - 12 - (i % 2) * 5),
+                 (dx + 22, y + h)], (66, 60, 54))
 
 
 def scene_israel(cv, x, y, w, h):
@@ -221,6 +294,14 @@ def scene_israel(cv, x, y, w, h):
     for cx in (x + 40, x + w - 52):
         cv.rect(cx, ty - 16, 12, 16, (150, 120, 84))
         cv.rect(cx, ty - 16, 12, 4, (128, 100, 68))
+    # perspective floor + table shadow + window light shaft
+    for i in range(5):
+        fx2 = x + 16 + i * (w - 32) // 4
+        cv.line(fx2, ty + 18, x + w // 2 + (fx2 - x - w // 2) // 2,
+                y + h - 2, (188, 172, 148), 1)
+    _shadow(cv, x + 34, ty + 8, w - 68, 8, alpha=0.25)
+    _shadow(cv, x + 30, y + 12, 100, ty - y - 12, alpha=0.05,
+            color=(255, 250, 230))
 
 
 def scene_saudi(cv, x, y, w, h):
@@ -259,6 +340,13 @@ def scene_saudi(cv, x, y, w, h):
     cv.rect(x, y + h - 16, w, 16, (96, 96, 100))
     for i in range(6):
         cv.rect(x + 10 + i * (w - 20) // 5, y + h - 9, 14, 3, WHITE)
+    # aircraft cast shadow + panel texture + heat shimmer
+    cv.ellipse(px + 50, py + 52, 58, 6, (198, 178, 140))
+    _hatch(cv, px + 4, py + 2, 88, 14, (106, 114, 102), gap=8,
+           vertical=True)
+    for i in range(4):
+        cv.line(px + 100 + i * 3, py + 8 + i * 2, px + 116,
+                py + 6 + i * 2, (240, 220, 190), 1)
 
 
 def scene_crete(cv, x, y, w, h):
@@ -299,6 +387,12 @@ def scene_crete(cv, x, y, w, h):
     cv.ellipse(hx, hy, 14, 7, (90, 98, 108))
     cv.line(hx - 22, hy - 9, hx + 22, hy - 9, INK2, 2)
     cv.line(hx + 13, hy, hx + 26, hy - 4, INK2, 3)
+    # reflections + foam + cliff texture
+    _reflect(cv, sx - 4, sy + 16, 90)
+    _hatch(cv, x + 4, y + 44, w // 5, h - 60, (172, 152, 122), gap=7)
+    for i in range(6):
+        fx2 = x + w // 4 + i * (w - w // 4 - 16) // 5
+        cv.line(fx2, y + h - 8, fx2 + 10, y + h - 8, WHITE, 2)
 
 
 def scene_ecuador(cv, x, y, w, h):
@@ -335,6 +429,15 @@ def scene_ecuador(cv, x, y, w, h):
     cv.rect(x + w - 52, y + h - 17, 36, 3, RED)
     cv.rect(x + w - 42, y + h - 50, 16, 12, WHITE)
     _person(cv, x + w - 30, y + h - 8, 9, (60, 140, 90))
+    # perspective path to the school + long shadows + fg voters
+    cv.poly([(x + w // 2 - 26, y + h), (x + w // 2 - 8, y + h - 26),
+             (x + w // 2 + 8, y + h - 26), (x + w // 2 + 26, y + h)],
+            (214, 198, 168))
+    for i in range(4):
+        qx = x + 24 + i * 18
+        cv.line(qx, y + h - 6, qx + 12, y + h - 2, (178, 160, 130), 2)
+    _fg_heads(cv, x + w // 2 - 40, y + h - 1, 80, 4,
+              color=(70, 60, 70))
 
 
 def scene_trump(cv, x, y, w, h):
@@ -372,6 +475,11 @@ def scene_trump(cv, x, y, w, h):
     cv.rect(x, y + h - 12, w, 12, (150, 160, 140))
     _person(cv, x + 22, y + h - 6, 9, (36, 48, 84))
     _person(cv, x + 40, y + h - 6, 9, (150, 50, 50))
+    # chip glow + die texture + dome shading
+    _glow(cv, gx + gs // 2, gy + gs // 2, 34, color=(120, 190, 255))
+    _hatch(cv, gx + 12, gy + 12, gs - 24, gs - 24, (66, 80, 102),
+           gap=5)
+    _shadow(cv, cx + 6, y + h - 56, 30, 20, alpha=0.10)
 
 
 def scene_luxon(cv, x, y, w, h):
@@ -408,6 +516,9 @@ def scene_luxon(cv, x, y, w, h):
     _person(cv, x + w - 100, ty - 6, 9, (36, 48, 84))
     _person(cv, x + w - 28, ty - 6, 9, (88, 88, 98))
     cv.rect(x + w - 110, y + h - 26, 110, 3, (150, 140, 120))
+    # harbour reflections of the Beehive + tier shading
+    _reflect(cv, bx, y + h - 22, 60, color=(226, 214, 180))
+    _shadow(cv, bx + 34, base - 70, 24, 66, alpha=0.08)
 
 
 def scene_southsudan(cv, x, y, w, h):
@@ -443,6 +554,13 @@ def scene_southsudan(cv, x, y, w, h):
         _person(cv, qx, y + h - 6, 9,
                 (200, 80, 60) if i % 2 else (50, 100, 170))
         cv.rect(qx + 5, y + h - 28, 8, 10, WHITE)
+    # long afternoon shadows + dust texture + tent shading
+    for i in range(4):
+        qx = gx + gw + 16 + i * 17
+        cv.line(qx - 2, y + h - 5, qx - 16, y + h - 1,
+                (200, 172, 130), 3)
+    _hatch(cv, x + 4, y + h - 24, w - 8, 20, (212, 186, 144), gap=7)
+    _shadow(cv, gx + gw - 26, gy + 6, 26, gh - 8, alpha=0.10)
 
 
 def scene_cygnus(cv, x, y, w, h):
@@ -482,6 +600,13 @@ def scene_cygnus(cv, x, y, w, h):
     _cloud(cv, rx + 2, y + h - 8, 20, (188, 196, 210))
     cv.rect(x, y + h - 6, w, 6, (40, 52, 78))
     cv.rect(x, y + h - 6, w // 3, 3, (70, 110, 160))
+    # engine glow spilling light + booster shading + exhaust trail
+    _glow(cv, rx + 8, y + h - 22, 30)
+    _shadow(cv, rx + 9, y + 32, 7, h - 70, alpha=0.18,
+            color=(90, 110, 150))
+    for i in range(4):
+        _cloud(cv, rx + 8 - i * 4, y + h - 30 + i * 5, 8 + i * 3,
+               (170, 180, 198))
 
 
 # -------------------------------------------------------- thumbnails

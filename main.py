@@ -432,9 +432,9 @@ def hero_card(cv, x, y, w, h, story):
     draw_text(cv, tx, ty, "%s · %s" % (region, field.upper()),
               "SANSB", 11, MUTED)
     ty += 17
-    draw_wrapped(cv, tx, ty, body, "SERIFR", 16.5, INK2, tw,
-                 20, max_lines=5)
-    draw_text(cv, tx, y + h - 20, source, "SANS", 12.5, MUTED)
+    draw_wrapped(cv, tx, ty, body, "SERIFR", 17.5, INK2, tw,
+                 21, max_lines=5)
+    draw_text(cv, tx, y + h - 20, source, "SANS", 13.5, MUTED)
 
 
 def main_card(cv, x, y, w, h, story):
@@ -458,9 +458,9 @@ def main_card(cv, x, y, w, h, story):
     draw_text(cv, tx, ty, "%s · %s" % (region, field.upper()),
               "SANSB", 10, MUTED)
     ty += 15
-    draw_wrapped(cv, tx, ty, body, "SERIFR", 14.5, INK2, tw,
-                 17, max_lines=4)
-    draw_text(cv, tx, y + h - 16, source, "SANS", 11.5, MUTED)
+    draw_wrapped(cv, tx, ty, body, "SERIFR", 15.5, INK2, tw,
+                 18, max_lines=4)
+    draw_text(cv, tx, y + h - 16, source, "SANS", 12.5, MUTED)
 
 
 
@@ -600,17 +600,17 @@ def build():
         row = i % per_col
         x = m + col * (col_w + gap)
         yy = y + row * 100
-        cv.rect(x, yy + 2, 5, 64, REGION_COLORS.get(region, NAVY))
-        THUMBS[n](cv, x + 10, yy + 2, 76, 56)
-        draw_text(cv, x + 10, yy + 62, str(n), "SANSB", 15, RED)
-        tx = x + 94
-        tw = int(text_width(tag, "SANSB", 10)) + 12
-        tag_chip(cv, x + col_w - tw, yy - 1, tag, size=10)
-        draw_wrapped(cv, tx, yy, head, "SERIF", 17, INK,
-                     col_w - 94 - tw - 8, 19, max_lines=2)
+        cv.rect(x, yy + 2, 5, 72, REGION_COLORS.get(region, NAVY))
+        THUMBS[n](cv, x + 10, yy + 2, 88, 64)
+        draw_text(cv, x + 10, yy + 70, str(n), "SANSB", 16, RED)
+        tx = x + 106
+        tw = int(text_width(tag, "SANSB", 10.5)) + 12
+        tag_chip(cv, x + col_w - tw, yy - 1, tag, size=10.5)
+        draw_wrapped(cv, tx, yy, head, "SERIF", 18, INK,
+                     col_w - 106 - tw - 8, 20, max_lines=2)
         text = "%s (%s)" % (body, source)
-        draw_wrapped(cv, tx, yy + 40, text, "SERIFR", 12.5, INK2,
-                     col_w - 94, 15, max_lines=3)
+        draw_wrapped(cv, tx, yy + 42, text, "SERIFR", 13.5, INK2,
+                     col_w - 106, 16, max_lines=3)
         ly = max(ly, yy + 96)
     mx = m + list_w + gap
     draw_text(cv, mx, y - 2, "WHERE IT HAPPENED — 19 PINS", "SANSB",

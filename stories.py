@@ -16,84 +16,80 @@ STORIES = [
     # ---- Tier 1: heroes -------------------------------------------
     (3, 1, "EUROPE", "Politics", "SPAIN · GENERAL ELECTION",
      "Spain Turns Right; Sanchez Concedes",
-     "Provisional results put the PP first with 132 seats at 99.8% "
-     "counted (134 at about 92% earlier in the night), Vox on 52. "
-     "Sanchez conceded after eight years; turnout about 79%, the "
-     "highest in four decades.",
+     "PP first with 132 seats at 99.8% counted (134 at about 92% "
+     "earlier), Vox on 52. Sanchez conceded after eight years; "
+     "turnout about 79%, highest in four decades.",
      "Reuters · Interior Ministry count", "CONFIRMED", "spain",
      -3.7, 40.4),
     (16, 1, "EAST ASIA", "Politics", "CHINA · TAIWAN",
      "Beijing Says \"Reunification Cannot Be Stopped\"",
-     "Beijing's Taiwan Affairs Office said in a statement that "
-     "reunification \"cannot be stopped,\" answering Taiwan's "
-     "Nov 28 local elections. Taipei urged Beijing to respect "
-     "Taiwan's democratic choices.",
+     "Beijing's Taiwan Affairs Office said reunification "
+     "\"cannot be stopped,\" answering Taiwan's Nov 28 vote. "
+     "Taipei urged respect for its democratic choices.",
      "Reuters", "OFFICIAL", "taiwan",
      116.4, 39.9),
     (7, 1, "EUROPE", "Conflict", "UKRAINE · KHARKIV",
      "Russia Claims Kharkiv Factory Strike",
-     "Russia's defence ministry claimed it struck the Philip "
-     "Morris factory in Kharkiv, saying it made ammunition. "
-     "Regional prosecutors reported 11 injured, including two "
-     "children.",
+     "Russia's defence ministry claimed it struck Kharkiv's "
+     "Philip Morris factory, saying it made ammunition. "
+     "Prosecutors reported 11 injured, including two children.",
      "Reuters", "CLAIM", "kharkiv",
      36.2, 50.0),
 
     # ---- Tier 2: main cards ---------------------------------------
     (8, 2, "MIDDLE EAST", "Politics", "ISRAEL · GOVERNMENT TALKS",
      "Eisenkot Plays Down Unity Government",
-     "After two hours of talks with Netanyahu in Tel Aviv, "
-     "Eisenkot played down a unity government; a rotation offer "
-     "was reported. He has until Dec 6 to form a government.",
+     "After two hours with Netanyahu in Tel Aviv, Eisenkot "
+     "played down a unity government. He has until Dec 6 to "
+     "form one.",
      "Reuters", "CONFIRMED", "israel",
      34.8, 32.1),
     (9, 2, "MIDDLE EAST", "Defence", "SAUDI ARABIA · DEFENCE PACT",
      "Pakistan Sends Troops to Saudi Arabia",
-     "Pakistan announced a troop deployment to Saudi Arabia "
-     "under the Mecca Joint Defence Agreement with Saudi Arabia "
-     "and Turkiye. Numbers were not disclosed.",
+     "Pakistan announced troops for Saudi Arabia under the "
+     "Mecca Joint Defence Agreement with Saudi Arabia and "
+     "Turkiye. Numbers undisclosed.",
      "Reuters · AP", "OFFICIAL", "saudi",
      46.7, 24.6),
     (6, 2, "EUROPE", "Migration", "GREECE · CRETE",
      "Crete Migrant Influx \"Most Difficult\" of Year",
-     "About 1,700 people were rescued off Crete or arrived over "
-     "the weekend; roughly 2,500 migrants are now on the island, "
-     "straining reception facilities.",
+     "About 1,700 people rescued off Crete or arrived over the "
+     "weekend; roughly 2,500 migrants now strain island "
+     "reception facilities.",
      "Reuters", "CONFIRMED", "crete",
      24.9, 35.2),
     (2, 2, "S. AMERICA", "Politics", "ECUADOR · LOCAL ELECTIONS",
      "Ecuador Votes in Local Elections",
-     "Over 13.8 million Ecuadorians voted for 5,749 local "
-     "officials in President Noboa's first local test. No quick "
-     "count; final results expected Feb 2027.",
+     "Over 13.8 million voted for 5,749 local officials in "
+     "President Noboa's first local test. No quick count; "
+     "final results Feb 2027.",
      "AS/COA · EFE", "CONFIRMED", "ecuador",
      -78.5, -0.2),
     (1, 2, "N. AMERICA", "Politics/Tech", "USA · NVIDIA",
      "GOP Pushback Over Huang Reinstatement",
      "Thirteen congressional Republicans questioned Trump's "
-     "move to reinstate Nvidia CEO Jensen Huang; Rep. McCaul "
-     "called it \"unprecedented\" and a security risk.",
+     "move to reinstate Nvidia CEO Jensen Huang; McCaul called "
+     "it \"unprecedented.\"",
      "New York Post", "REPORTED", "trump",
      -77.0, 38.9),
     (17, 2, "OCEANIA", "Politics", "NEW ZEALAND · COALITION TALKS",
      "Luxon Holds Coalition Talks",
      "PM Luxon met Opportunity leader Qiulae Wong seeking "
-     "support to keep his centre-right coalition in power, one "
-     "seat short of a majority after the Nov 7 election.",
+     "support, one seat short of a majority after the Nov 7 "
+     "election.",
      "Reuters", "CONFIRMED", "luxon",
      174.8, -41.3),
     (11, 2, "AFRICA", "Politics", "SOUTH SUDAN · ELECTIONS",
      "South Sudan Opens Extended Voter Registration",
-     "Extended registration opened Nov 29 to Dec 5 ahead of the "
-     "Feb 11, 2027 vote — the country's first general election "
-     "since independence in 2011.",
+     "Extended registration Nov 29 to Dec 5 ahead of the "
+     "Feb 11, 2027 vote — first general election since "
+     "independence in 2011.",
      "South Sudan NEC · QNC", "OFFICIAL", "southsudan",
      31.6, 4.9),
     (19, 2, "SPACE", "Space/Science", "SPACE · ISS RESUPPLY",
      "Cygnus XL Launches to Space Station",
-     "Northrop Grumman's Cygnus XL (NG-25) launched on a Falcon "
-     "9 at 15:47 UTC with about 11,000 lb of cargo for the ISS; "
-     "arrival scheduled Dec 1.",
+     "Cygnus XL (NG-25) launched on a Falcon 9 at 15:47 UTC "
+     "with about 11,000 lb of cargo for the ISS; arrival Dec 1.",
      "NASA · Space.com", "OFFICIAL", "cygnus",
      -80.6, 28.5),
 
