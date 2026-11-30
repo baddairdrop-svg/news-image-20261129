@@ -197,7 +197,11 @@ def text_width(s, name, size):
 
 
 def draw_text(cv, x, y, s, name, size, color, tracking=0):
-    """Draw text with its ascender line at y; returns end x."""
+    """Draw text with its ascender line at y; returns end x.
+
+    Glyph alpha is bilinear-sampled so strokes stay intact and
+    smooth at small sizes instead of breaking up.
+    """
     asc, desc, em, table = face(name)
     scale = size / em
     pen = float(x)
@@ -209,12 +213,28 @@ def draw_text(cv, x, y, s, name, size, color, tracking=0):
             gy = y + iy * scale
             gw, gh = max(1, int(w * scale)), max(1, int(h * scale))
             for yy in range(gh):
-                sy = min(h - 1, int(yy / scale))
+                fy = (yy + 0.5) / scale - 0.5
+                y0 = int(fy)
+                ty = fy - y0
                 for xx in range(gw):
-                    sx = min(w - 1, int(xx / scale))
-                    a = alpha[sy * w + sx] / 15.0
-                    if a > 0:
-                        cv.blend(int(gx + xx), int(gy + yy), color, a)
+                    fx = (xx + 0.5) / scale - 0.5
+                    x0 = int(fx)
+                    tx = fx - x0
+                    a = 0.0
+                    for ddy in (0, 1):
+                        sy = y0 + ddy
+                        if 0 <= sy < h:
+                            wy = (1 - ty) if ddy == 0 else ty
+                            row = sy * w
+                            for ddx in (0, 1):
+                                sx = x0 + ddx
+                                if 0 <= sx < w:
+                                    wx = (1 - tx) if ddx == 0 else tx
+                                    a += alpha[row + sx] * wx * wy
+                    a /= 15.0
+                    if a > 0.02:
+                        cv.blend(int(gx + xx), int(gy + yy), color,
+                                 min(1.0, a))
         pen += adv * scale + tracking
     return pen
 
@@ -322,6 +342,14 @@ def scene_spain(cv, x, y, w, h):
     cv.rect(x + 14, y + h - 30, 34, 24, NAVY)
     cv.rect(x + 20, y + h - 40, 22, 12, WHITE)
     cv.rect(x + 14, y + h - 6, w - 28, 4, (160, 120, 80))
+    # campaign banners on the facade
+    cv.rect(bx + 6, by + 30, 26, 8, (36, 84, 150))
+    cv.rect(bx + bw - 32, by + 30, 26, 8, (90, 160, 60))
+    # confetti of election night
+    for i in range(10):
+        cx2 = x + 12 + (i * 29) % (w - 24)
+        cy2 = y + 8 + (i * 17) % 26
+        cv.rect(cx2, cy2, 4, 2, (200, 60, 50) if i % 2 else GOLD)
 
 
 def scene_taiwan(cv, x, y, w, h):
@@ -354,6 +382,16 @@ def scene_taiwan(cv, x, y, w, h):
     for i in range(3):
         ly = y + 16 + i * 9
         cv.line(x + 70, ly, x + w - 70, ly, RED, 2)
+    # dashed median line + patrol ship in the strait
+    for i in range(6):
+        mx = x + 60 + i * (w - 120) // 5
+        cv.line(mx, y + h * 2 // 3 + 4, mx + 10, y + h * 2 // 3 + 4,
+                WHITE, 2)
+    sx, sy = x + w // 2 - 16, y + h - 20
+    cv.poly([(sx, sy), (sx + 34, sy), (sx + 28, sy + 8),
+             (sx + 6, sy + 8)], (70, 80, 95))
+    cv.rect(sx + 12, sy - 8, 12, 8, (90, 100, 115))
+    cv.line(sx + 18, sy - 8, sx + 18, sy - 16, INK2, 2)
 
 
 def scene_kharkiv(cv, x, y, w, h):
@@ -385,6 +423,14 @@ def scene_kharkiv(cv, x, y, w, h):
     _person(cv, x + 26, y + h - 26, 9, (240, 140, 30))
     _person(cv, x + w - 30, y + h - 26, 9, (240, 140, 30))
     cv.rect(x + 40, y + h - 18, w - 84, 4, (200, 60, 50))
+    # ambulance with red cross
+    ax, ay = x + w - 64, y + h - 40
+    cv.rect(ax, ay, 44, 20, WHITE)
+    cv.rect(ax + 30, ay + 4, 12, 10, (140, 180, 210))
+    cv.rect(ax + 8, ay + 6, 10, 3, RED)
+    cv.rect(ax + 11, ay + 2, 3, 10, RED)
+    cv.circle(ax + 10, ay + 21, 4, INK)
+    cv.circle(ax + 34, ay + 21, 4, INK)
     cv.rect(x, y + h - 6, w, 6, (130, 125, 115))
 
 
@@ -416,6 +462,10 @@ def scene_saudi(cv, x, y, w, h):
     _sun(cv, x + w - 34, y + 22, 13)
     # desert + transport plane
     cv.rect(x, y + h - 16, w, 16, SAND)
+    cv.poly([(x, y + h - 16), (x + w // 3, y + h - 26),
+             (x + w * 2 // 3, y + h - 16)], (235, 215, 170))
+    cv.poly([(x + w // 2, y + h - 16), (x + w * 3 // 4, y + h - 24),
+             (x + w, y + h - 16)], (230, 208, 160))
     px, py = x + w // 4, y + h // 3
     cv.ellipse(px + 30, py, 34, 9, (120, 130, 140))
     cv.poly([(px + 8, py - 2), (px - 8, py - 16), (px + 4, py + 2)],
@@ -520,6 +570,13 @@ def scene_trump(cv, x, y, w, h):
     # question marks of pushback
     draw_text(cv, gx + 8, gy - 26, "?", "SERIF", 20, RED)
     draw_text(cv, cx + 30, y + 12, "?", "SERIF", 16, RED)
+    # stars + circuit traces from the chip
+    for i in range(4):
+        cv.line(gx + gs + 6, gy + 5 + i * 7, gx + gs + 18,
+                gy + 5 + i * 7, GOLD, 2)
+        cv.circle(gx + gs + 20, gy + 5 + i * 7, 2, GOLD)
+    draw_text(cv, x + 14, y + 10, "*", "SERIF", 16, NAVY)
+    draw_text(cv, x + 30, y + 16, "*", "SERIF", 12, NAVY)
     cv.rect(x, y + h - 8, w, 8, (150, 160, 140))
 
 
@@ -715,40 +772,54 @@ def hero_card(cv, x, y, w, h, story):
     (n, tier, region, field, kicker, head, body, source, tag,
      scene, lon, lat) = story
     card_frame(cv, x, y, w, h)
-    sh = 126
-    SCENES[scene](cv, x + 2, y + 2, w - 4, sh)
-    num_badge(cv, x + 22, y + 22, n, size=16)
-    ty = y + sh + 10
-    draw_text(cv, x + 11, ty, kicker, "SANSB", 11.5, RED)
+    # region colour bar on the left edge
+    cv.rect(x + 2, y + 2, 6, h - 4, REGION_COLORS.get(region, NAVY))
+    # scene panel across the top, taller than main cards
+    sh = 132
+    SCENES[scene](cv, x + 8, y + 2, w - 10, sh)
+    num_badge(cv, x + 28, y + 24, n, size=17)
+    tx = x + 16
+    tw = w - 27
+    ty = y + sh + 12
+    draw_text(cv, tx, ty, kicker, "SANSB", 12, RED)
     tag_chip(cv, x + w - 11 - int(text_width(tag, "SANSB", 11)) - 12,
              ty - 2, tag, size=11)
-    ty += 20
-    ty = draw_wrapped(cv, x + 11, ty, head, "SERIF", 23, INK, w - 22,
-                      26, max_lines=2)
-    ty += 2
-    draw_wrapped(cv, x + 11, ty, body, "SERIFR", 14, INK2, w - 22,
-                 17, max_lines=5)
-    draw_text(cv, x + 11, y + h - 18, source, "SANS", 10.5, MUTED)
+    ty += 21
+    ty = draw_wrapped(cv, tx, ty, head, "SERIF", 26, INK, tw,
+                      29, max_lines=2)
+    ty += 1
+    draw_text(cv, tx, ty, "%s · %s" % (region, field.upper()),
+              "SANSB", 10, MUTED)
+    ty += 15
+    draw_wrapped(cv, tx, ty, body, "SERIFR", 14.5, INK2, tw,
+                 17.5, max_lines=5)
+    draw_text(cv, tx, y + h - 18, source, "SANS", 11, MUTED)
 
 
 def main_card(cv, x, y, w, h, story):
     (n, tier, region, field, kicker, head, body, source, tag,
      scene, lon, lat) = story
     card_frame(cv, x, y, w, h)
-    sh = 80
-    SCENES[scene](cv, x + 2, y + 2, w - 4, sh)
-    num_badge(cv, x + 19, y + 19, n, size=14)
-    ty = y + sh + 8
-    draw_text(cv, x + 9, ty, kicker, "SANSB", 10.5, RED)
+    cv.rect(x + 2, y + 2, 5, h - 4, REGION_COLORS.get(region, NAVY))
+    sh = 72
+    SCENES[scene](cv, x + 7, y + 2, w - 9, sh)
+    num_badge(cv, x + 24, y + 20, n, size=15)
+    tx = x + 14
+    tw = w - 23
+    ty = y + sh + 9
+    draw_text(cv, tx, ty, kicker, "SANSB", 10.5, RED)
     tag_chip(cv, x + w - 9 - int(text_width(tag, "SANSB", 10)) - 12,
              ty - 2, tag, size=10)
-    ty += 17
-    ty = draw_wrapped(cv, x + 9, ty, head, "SERIF", 17.5, INK, w - 18,
-                      20, max_lines=2)
+    ty += 18
+    ty = draw_wrapped(cv, tx, ty, head, "SERIF", 19, INK, tw,
+                      21, max_lines=2)
     ty += 1
-    draw_wrapped(cv, x + 9, ty, body, "SERIFR", 12, INK2, w - 18,
-                 14.5, max_lines=5)
-    draw_text(cv, x + 9, y + h - 15, source, "SANS", 9.5, MUTED)
+    draw_text(cv, tx, ty, "%s · %s" % (region, field.upper()),
+              "SANSB", 9.5, MUTED)
+    ty += 14
+    draw_wrapped(cv, tx, ty, body, "SERIFR", 12.5, INK2, tw,
+                 15, max_lines=4)
+    draw_text(cv, tx, y + h - 15, source, "SANS", 10, MUTED)
 
 
 def build():
@@ -864,17 +935,18 @@ def build():
     for s in extras:
         (n, tier, region, field, kicker, head, body, source, tag,
          scene, lon, lat) = s
-        draw_text(cv, rx, ry, str(n), "SANSB", 13, RED)
-        tx = rx + 28
-        tw = int(text_width(tag, "SANSB", 9.5)) + 12
-        tag_chip(cv, rx + rail_w - tw, ry - 1, tag, size=9.5)
-        draw_wrapped(cv, tx, ry, head, "SERIF", 14.5, INK,
-                     rail_w - 28 - tw - 8, 16, max_lines=1)
-        ry += 18
+        cv.rect(rx, ry + 2, 5, 30, REGION_COLORS.get(region, NAVY))
+        draw_text(cv, rx + 10, ry, str(n), "SANSB", 14, RED)
+        tx = rx + 38
+        tw = int(text_width(tag, "SANSB", 10)) + 12
+        tag_chip(cv, rx + rail_w - tw, ry - 1, tag, size=10)
+        draw_wrapped(cv, tx, ry, head, "SERIF", 16, INK,
+                     rail_w - 38 - tw - 8, 18, max_lines=1)
+        ry += 20
         text = "%s (%s)" % (body, source)
-        ry = draw_wrapped(cv, tx, ry, text, "SERIFR", 11.5, INK2,
-                          rail_w - 28, 14, max_lines=2)
-        ry += 7
+        ry = draw_wrapped(cv, tx, ry, text, "SERIFR", 12.5, INK2,
+                          rail_w - 38, 15, max_lines=2)
+        ry += 8
     draw_text(cv, rx, ry + 2, "pins on the map match the card "
               "numbers 1-19", "SANS", 10, MUTED)
 
