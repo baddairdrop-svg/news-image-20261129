@@ -1,20 +1,20 @@
-"""THE WORLD IN ONE DAY — Sunday 29 November 2026.
+"""THE WORLD IN ONE DAY — Sunday 29 November 2026 (landscape 16:9).
 
-Draws one 1024x1024 newspaper front page summing up the world's
+Draws one 1024x576 newspaper front page summing up the world's
 news of Sunday 29 November 2026, for the make.fun bounty
 news-image-20261129, entered by @badd-airdrop2.
 
+Content is exactly the 19 stories approved in Prompt 1 (Final
+News Research), structured by the Prompt 2 Editorial Blueprint
+REVISED: 3 hero cards, 8 main cards, 8 additional-news items,
+10 regions, 19 world-map pins. Provisional figures stay labelled
+provisional; claims stay attributed.
+
 Pure Python 3 standard library: no network, no font files, no
 clock, no randomness. Type comes from glyph bitmaps rasterised
-from DejaVu (free licence) in glyphs.py; the page is painted on a
-2x supersampled canvas and written to /output/entry.png with a
-hand-written PNG encoder. Two runs produce identical bytes.
-
-Every story happened or was first reported on Sunday 29 November
-2026, as the named outlets reported it; items that only look like
-Sunday news are listed in DATE CHECK with real dates. All times
-are UTC. Heroes and grid cards lead with drawn scenes of the
-actual events; numbers and badges stay secondary.
+from DejaVu (free licence) in glyphs.py; the page is painted on
+a 2x supersampled canvas and written with a hand-written PNG
+encoder. Two runs produce identical bytes.
 """
 
 import base64
@@ -23,11 +23,11 @@ import struct
 import zlib
 
 import glyphs
-from stories import (ALSO, DATE_CHECK, GRID, HEROES, KPIS, REGION_CHIPS,
-                     TIMELINE)
+from stories import REGION_ORDER, STATS, STORIES
 
 SS = 2                      # supersample factor
-W = H = 1024 * SS
+OUT_W, OUT_H = 1024, 576    # landscape 16:9, within the 1024 cap
+W, H = OUT_W * SS, OUT_H * SS
 
 # ---- palette: warm newsprint, ink navy, editorial red -------------
 PAPER = (247, 243, 233)
@@ -50,13 +50,14 @@ TAG_COLORS = {
     "OFFICIAL": (24, 42, 74),
     "REPORTED": (196, 120, 24),
     "CLAIM": (178, 34, 34),
+    "DISPUTED": (120, 60, 140),
 }
 
 REGION_COLORS = {
     "EUROPE": (36, 84, 150), "MIDDLE EAST": (196, 120, 24),
     "OCEANIA": (22, 110, 110), "N. AMERICA": (120, 60, 140),
-    "S. ASIA": (178, 34, 34), "SE ASIA": (46, 110, 62),
-    "LATIN AM.": (196, 80, 40), "EAST ASIA": (140, 40, 90),
+    "S. AMERICA": (196, 80, 40), "S. ASIA": (178, 34, 34),
+    "SE ASIA": (46, 110, 62), "EAST ASIA": (140, 40, 90),
     "AFRICA": (150, 110, 30), "SPACE": (24, 42, 74),
 }
 
@@ -248,7 +249,13 @@ def fit_size(s, name, size, max_w):
     return size
 
 
-# ---- drawn scenes (own procedural art, per-event direction) -------
+def draw_centered(cv, cx, y, s, name, size, color):
+    tw = text_width(s, name, size)
+    draw_text(cv, cx - int(tw) // 2, y, s, name, size, color)
+    return tw
+
+
+# ---- scene helpers -------------------------------------------------
 def _sky(cv, x, y, w, h, top, bottom):
     cv.vgrad(x, y, w, h, top, bottom)
 
@@ -260,494 +267,303 @@ def _sun(cv, cx, cy, r, color=(250, 214, 120)):
             if abs(dy) > rr:
                 continue
             dx = int((rr * rr - dy * dy) ** 0.5)
-            for xx in range(cx - dx, cx + dx + 1):
+            for xx in range(cx - dx, cx + dx + 1, 3):
                 cv.blend(xx, yy, color, a)
     cv.circle(cx, cy, r, color)
 
 
 def _cloud(cv, cx, cy, s, color=(245, 246, 248)):
     cv.ellipse(cx, cy, s, s // 3, color)
-    cv.ellipse(cx - s // 2, cy + s // 8, s // 2, s // 4, color)
-    cv.ellipse(cx + s // 2, cy + s // 8, s // 2, s // 4, color)
+    cv.ellipse(cx - s // 2, cy + s // 8, s * 2 // 3, s // 4, color)
+    cv.ellipse(cx + s // 2, cy + s // 8, s * 2 // 3, s // 4, color)
 
 
 def _building(cv, x, y, w, h, color, roof=(120, 70, 50)):
     cv.rect(x, y, w, h, color)
-    cv.poly([(x - 3, y), (x + w // 2, y - h // 4), (x + w + 3, y)], roof)
-    for wy in range(y + 6, y + h - 8, 12):
-        for wx in range(x + 5, x + w - 6, 10):
-            cv.rect(wx, wy, 5, 7, (250, 226, 150))
+    cv.poly([(x - 2, y), (x + w // 2, y - h // 3), (x + w + 2, y)], roof)
 
 
+def _person(cv, cx, cy, s, color):
+    cv.circle(cx, cy - s, max(2, s // 3), (232, 190, 150))
+    cv.rect(cx - s // 3, cy - s * 2 // 3, s * 2 // 3, s, color)
+    cv.rect(cx - s // 3, cy + s // 3, s // 4, s * 2 // 3, INK2)
+    cv.rect(cx + s // 8, cy + s // 3, s // 4, s * 2 // 3, INK2)
+
+
+# ---- drawn scenes (own procedural art, per-event direction) -------
 def scene_spain(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (120, 170, 220), (240, 220, 180))
-    _sun(cv, x + w - 52, y + 34, 18)
-    _cloud(cv, x + 70, y + 30, 38)
-    _cloud(cv, x + w // 2, y + 20, 28)
+    _sky(cv, x, y, w, h, (250, 220, 170), (240, 190, 130))
+    _sun(cv, x + w - 40, y + 26, 14)
     # parliament facade
-    bx, by, bw, bh = x + 30, y + h - 78, w - 60, 66
-    cv.rect(bx, by, bw, bh, (232, 222, 200))
-    cv.poly([(bx - 8, by), (bx + bw // 2, by - 24), (bx + bw + 8, by)],
-            (170, 60, 50))
-    for i in range(9):
-        cx = bx + 14 + i * (bw - 28) // 8
-        cv.rect(cx, by + 10, 7, bh - 10, (210, 198, 172))
-    cv.rect(bx + bw // 2 - 12, by + bh - 32, 24, 32, (90, 60, 40))
-    # flag on the roof
-    fx = bx + bw // 2
-    cv.rect(fx, by - 44, 3, 22, INK)
-    cv.rect(fx + 3, by - 44, 26, 6, (198, 40, 40))
-    cv.rect(fx + 3, by - 38, 26, 6, (250, 200, 60))
-    cv.rect(fx + 3, by - 32, 26, 6, (198, 40, 40))
-    # ballot box in front
-    qx, qy = x + w // 2 - 36, y + h - 46
-    cv.rect(qx, qy, 72, 38, (36, 84, 150))
-    cv.rect(qx + 10, qy + 7, 52, 6, INK)
-    cv.poly([(qx + 24, qy - 20), (qx + 52, qy - 20), (qx + 48, qy + 5),
-             (qx + 28, qy + 5)], WHITE)
-    cv.line(qx + 32, qy - 10, qx + 37, qy - 4, RED, 3)
-    cv.line(qx + 37, qy - 4, qx + 46, qy - 14, RED, 3)
-    # voters queue
+    bx, bw, bh = x + w // 6, w * 2 // 3, h * 3 // 5
+    by = y + h - bh - 6
+    cv.rect(bx, by, bw, bh, (236, 224, 198))
+    cv.poly([(bx - 6, by), (bx + bw // 2, by - 18), (bx + bw + 6, by)],
+            (150, 60, 40))
     for i in range(6):
-        px = x + 34 + i * 22
-        cv.circle(px, y + h - 26, 5, (240, 205, 170))
-        cv.rect(px - 4, y + h - 21, 8, 13, (60, 70, 110) if i % 2
-                else (150, 60, 60))
-    cv.rect(x, y + h - 8, w, 8, (120, 110, 90))
-
-
-def scene_hormuz(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (250, 190, 120), (250, 230, 190))
-    _sun(cv, x + 44, y + 30, 15)
-    sea_y = y + h - 34
-    cv.vgrad(x, sea_y, w, h - (sea_y - y), (60, 120, 170), (30, 70, 120))
-    for i in range(9):
-        cv.line(x + 8 + i * 30, sea_y + 8 + (i % 3) * 7,
-                x + 26 + i * 30, sea_y + 8 + (i % 3) * 7,
-                (180, 215, 240), 2)
-    # headland (Khasab)
-    cv.poly([(x + w - 70, sea_y + 6), (x + w - 34, sea_y - 26),
-             (x + w, sea_y - 8), (x + w, sea_y + 6)], (150, 120, 90))
-    # tanker
-    tx, ty = x + 30, sea_y - 22
-    cv.poly([(tx, ty), (tx + 130, ty), (tx + 118, ty + 18),
-             (tx + 12, ty + 18)], (40, 46, 58))
-    cv.rect(tx + 8, ty - 12, 96, 12, (178, 60, 44))
-    cv.rect(tx + 108, ty - 22, 16, 22, (230, 230, 228))
-    cv.rect(tx + 112, ty - 18, 8, 6, (60, 90, 130))
-    # mine + question of the claim
-    mx, my = tx + 150, sea_y + 10
-    cv.circle(mx, my, 9, (30, 32, 38))
-    for a in range(8):
-        import math
-        cv.line(mx, my, mx + int(14 * math.cos(a * 0.785)),
-                my + int(14 * math.sin(a * 0.785)), (30, 32, 38), 3)
-    cv.line(mx, my, mx + 4, my + 20, (30, 32, 38), 2)
+        cx = bx + 10 + i * (bw - 20) // 5
+        cv.rect(cx, by + 8, 5, bh - 12, (210, 196, 168))
+    cv.rect(bx + bw // 2 - 9, by + bh - 26, 18, 26, (90, 60, 40))
+    # flag: red-gold-red
+    fx = bx + bw // 2
+    cv.line(fx, by - 18, fx, by - 44, INK2, 2)
+    cv.rect(fx, by - 44, 26, 5, RED)
+    cv.rect(fx, by - 39, 26, 8, (240, 190, 40))
+    cv.rect(fx, by - 31, 26, 5, RED)
+    # ballot box in front
+    cv.rect(x + 14, y + h - 30, 34, 24, NAVY)
+    cv.rect(x + 20, y + h - 40, 22, 12, WHITE)
+    cv.rect(x + 14, y + h - 6, w - 28, 4, (160, 120, 80))
 
 
 def scene_taiwan(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (140, 190, 225), (235, 240, 235))
+    _sky(cv, x, y, w, h, (200, 220, 235), (235, 240, 245))
     # strait
-    cv.vgrad(x, y + h - 30, w, 30, (70, 140, 190), (40, 90, 150))
-    # mainland silhouette left
-    cv.poly([(x, y + 20), (x + 90, y + 34), (x + 96, y + h - 26),
-             (x, y + h - 26)], (170, 120, 110))
-    # island right
-    cv.poly([(x + w - 92, y + 30), (x + w - 30, y + 44),
-             (x + w - 22, y + h - 30), (x + w - 88, y + h - 26)],
-            (90, 150, 90))
-    cv.poly([(x + w - 78, y + 48), (x + w - 46, y + 58),
-             (x + w - 60, y + 92)], (70, 120, 75))
-    # dashed arrow across the strait
-    for i in range(6):
-        ax = x + 104 + i * 16
-        cv.line(ax, y + 44 + i * 2, ax + 9, y + 44 + i * 2, RED, 3)
-    cv.poly([(x + 196, y + 46), (x + 184, y + 40), (x + 186, y + 54)],
-            RED)
-    # ballot box on the island
-    qx, qy = x + w - 74, y + h - 58
-    cv.rect(qx, qy, 34, 22, (36, 84, 150))
-    cv.rect(qx + 5, qy + 4, 24, 3, INK)
-    cv.poly([(qx + 11, qy - 10), (qx + 24, qy - 10), (qx + 22, qy + 2),
-             (qx + 13, qy + 2)], WHITE)
-
-
-def scene_victoria(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (120, 175, 225), (235, 240, 230))
-    bx, by, bw, bh = x + 18, y + h - 44, w - 36, 36
-    cv.rect(bx, by, bw, bh, (226, 216, 192))
-    cv.poly([(bx - 4, by), (bx + bw // 2, by - 12), (bx + bw + 4, by)],
-            (100, 90, 80))
-    for i in range(6):
-        cv.rect(bx + 8 + i * (bw - 16) // 5, by + 6, 5, bh - 6,
-                (205, 192, 165))
-    # seat dots: 58 blue of 88
-    for i in range(58):
-        dx = x + 14 + (i % 29) * 8
-        dy = y + 10 + (i // 29) * 9
-        cv.circle(dx, dy, 3, (36, 84, 150))
-    for i in range(30):
-        dx = x + 14 + (i % 29) * 8
-        dy = y + 30 + (i // 29) * 9
-        cv.circle(dx, dy, 3, (190, 190, 185))
-    cv.rect(x, y + h - 7, w, 7, (120, 150, 100))
-
-
-def scene_israel(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (235, 225, 200), (250, 245, 230))
-    _sun(cv, x + w - 40, y + 26, 13)
-    _building(cv, x + 8, y + h - 64, 52, 56, (232, 224, 200),
-              (150, 130, 110))
-    _building(cv, x + w - 60, y + h - 64, 52, 56, (232, 224, 200),
-              (150, 130, 110))
-    # talks table with two chairs, empty middle
-    ty = y + h - 30
-    cv.rect(x + w // 2 - 60, ty, 120, 9, (120, 85, 55))
-    cv.rect(x + w // 2 - 52, ty + 9, 7, 16, (100, 70, 45))
-    cv.rect(x + w // 2 + 45, ty + 9, 7, 16, (100, 70, 45))
-    cv.rect(x + w // 2 - 84, ty - 14, 14, 30, (60, 70, 90))
-    cv.rect(x + w // 2 + 70, ty - 14, 14, 30, (60, 70, 90))
-    # papers on the table
-    cv.rect(x + w // 2 - 34, ty - 4, 22, 4, WHITE)
-    cv.rect(x + w // 2 + 14, ty - 4, 22, 4, WHITE)
-    # rotation arrows above
-    import math
-    cx, cy, r = x + w // 2, y + 30, 16
-    for a in range(0, 360, 12):
-        if 40 < a < 150 or 220 < a < 330:
-            continue
-        px = cx + int(r * math.cos(math.radians(a)))
-        py = cy + int(r * math.sin(math.radians(a)) * 0.62)
-        cv.circle(px, py, 2, NAVY)
-    cv.poly([(cx + 18, cy - 4), (cx + 10, cy - 10), (cx + 10, cy + 2)],
-            NAVY)
-    cv.poly([(cx - 18, cy + 4), (cx - 10, cy + 10), (cx - 10, cy - 2)],
-            NAVY)
-    cv.rect(x, y + h - 7, w, 7, (200, 185, 150))
-
-
-def scene_swiss(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (150, 195, 230), (240, 242, 240))
-    # alps
-    cv.poly([(x, y + h - 30), (x + 60, y + 18), (x + 110, y + h - 30)],
-            (150, 165, 185))
-    cv.poly([(x + 48, y + 30), (x + 60, y + 18), (x + 72, y + 30)],
-            WHITE)
-    cv.poly([(x + 80, y + h - 30), (x + 150, y + 26), (x + w, y + h - 30)],
-            (165, 178, 198))
-    cv.poly([(x + 140, y + 36), (x + 150, y + 26), (x + 160, y + 36)],
-            WHITE)
-    # four ballot papers
-    labels = ["YES", "YES", "NO", "NO"]
-    cols = [GREEN, GREEN, RED, RED]
-    for i in range(4):
-        px = x + 16 + i * (w - 32) // 4
-        cv.rect(px, y + h - 44, 34, 38, WHITE)
-        cv.rect(px, y + h - 44, 34, 38, (200, 200, 200))
-        cv.rect(px + 1, y + h - 43, 32, 36, WHITE)
-        draw_text(cv, px + 17 - int(text_width(labels[i], "SANSB", 11)) // 2,
-                  y + h - 38, labels[i], "SANSB", 11, cols[i])
-        if labels[i] == "YES":
-            cv.line(px + 9, y + h - 20, px + 15, y + h - 14, GREEN, 3)
-            cv.line(px + 15, y + h - 14, px + 26, y + h - 26, GREEN, 3)
-        else:
-            cv.line(px + 10, y + h - 26, px + 24, y + h - 14, RED, 3)
-            cv.line(px + 24, y + h - 26, px + 10, y + h - 14, RED, 3)
-    cv.rect(x, y + h - 6, w, 6, (190, 200, 205))
-
-
-def scene_saudi(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (30, 40, 80), (90, 110, 160))
-    for i in range(14):
-        cv.circle(x + 12 + (i * 37) % (w - 24), y + 8 + (i * 23) % 40,
-                  1, (230, 235, 250))
-    # skyline
-    for i, bh in enumerate((34, 48, 28, 56, 40, 30, 44)):
-        bx = x + 10 + i * (w - 20) // 7
-        cv.rect(bx, y + h - 14 - bh, 22, bh, (40, 50, 80))
-        for wy in range(y + h - 14 - bh + 5, y + h - 18, 9):
-            cv.rect(bx + 5, wy, 4, 4, (250, 226, 150))
-            cv.rect(bx + 13, wy, 4, 4, (250, 226, 150))
-    cv.rect(x, y + h - 14, w, 14, (60, 55, 70))
-    # interceptor arcs + bursts
-    for sx, ex in ((x + 30, x + 90), (x + w - 40, x + w - 110),
-                   (x + w // 2, x + w // 2 + 30)):
-        for t in range(21):
-            px = int(sx + (ex - sx) * t / 20)
-            py = int(y + h - 16 - 52 * (t / 20) * (2 - t / 20))
-            cv.circle(px, py, 2, (250, 200, 110))
-        bx, by = ex, y + h - 68
-        cv.circle(bx, by, 7, (250, 180, 80))
-        cv.circle(bx, by, 3, (255, 240, 200))
-        for dx, dy in ((-12, 0), (12, 0), (0, -12), (0, 12),
-                       (-8, -8), (8, 8), (-8, 8), (8, -8)):
-            cv.line(bx, by, bx + dx, by + dy, (250, 180, 80), 2)
-
-
-def scene_drones(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (16, 22, 48), (50, 60, 100))
-    for i in range(20):
-        cv.circle(x + 8 + (i * 43) % (w - 16), y + 6 + (i * 29) % 46,
-                  1, (220, 228, 245))
-    cv.circle(x + w - 34, y + 24, 10, (235, 238, 245))
-    cv.circle(x + w - 40, y + 20, 9, (16, 22, 48))
-    # drone silhouettes with lights
-    for i, (dx, dy, s) in enumerate(((40, 30, 1), (95, 48, 1),
-                                     (150, 26, 1), (190, 55, 1),
-                                     (70, 66, 1))):
-        cx, cy = x + dx, y + dy
-        cv.rect(cx - 7, cy - 2, 14, 4, (10, 12, 20))
-        cv.line(cx - 7, cy, cx - 13, cy - 5, (10, 12, 20), 2)
-        cv.line(cx + 7, cy, cx + 13, cy - 5, (10, 12, 20), 2)
-        cv.circle(cx, cy, 2, (250, 80, 60))
-        cv.circle(cx - 6, cy, 1, (250, 200, 90))
-        cv.circle(cx + 6, cy, 1, (250, 200, 90))
-    # tracer fire from below
-    for sx in (x + 30, x + w // 2, x + w - 36):
-        for t in range(9):
-            cv.circle(sx + t * 3, y + h - 12 - t * 8, 1, (250, 210, 120))
-    cv.rect(x, y + h - 10, w, 10, (24, 28, 44))
-    for i, bh in enumerate((16, 24, 12, 20, 14)):
-        bx = x + 12 + i * (w - 24) // 5
-        cv.rect(bx, y + h - 10 - bh, 18, bh, (24, 28, 44))
+    cv.rect(x, y + h * 2 // 3, w, h // 3, SEA)
+    for i in range(5):
+        wy = y + h * 2 // 3 + 8 + i * 7
+        for wx in range(x + 8 + (i % 2) * 14, x + w - 16, 30):
+            cv.line(wx, wy, wx + 12, wy, (140, 185, 215), 2)
+    # mainland skyline (left) with red flag
+    for i, bh in enumerate((34, 48, 40)):
+        bx = x + 10 + i * 22
+        cv.rect(bx, y + h * 2 // 3 - bh, 18, bh, (120, 130, 145))
+    cv.line(x + 28, y + h * 2 // 3 - 48, x + 28, y + h * 2 // 3 - 66,
+            INK2, 2)
+    cv.rect(x + 28, y + h * 2 // 3 - 66, 20, 12, RED)
+    # island (right) with tower
+    ix = x + w - 58
+    cv.poly([(ix, y + h * 2 // 3), (ix + 18, y + h // 3),
+             (ix + 34, y + h // 2), (ix + 46, y + h * 2 // 3)],
+            (90, 140, 90))
+    cv.poly([(ix + 20, y + h // 3), (ix + 26, y + h // 6),
+             (ix + 32, y + h // 3)], (70, 110, 70))
+    cv.rect(ix + 23, y + h // 6 - 12, 4, 14, (60, 90, 60))
+    # speech lines across the strait
+    for i in range(3):
+        ly = y + 16 + i * 9
+        cv.line(x + 70, ly, x + w - 70, ly, RED, 2)
 
 
 def scene_kharkiv(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (170, 175, 180), (225, 220, 205))
+    _sky(cv, x, y, w, h, (150, 160, 175), (200, 205, 210))
+    _cloud(cv, x + 40, y + 16, 16, (170, 175, 185))
     # factory with chimney
-    fx, fy = x + 30, y + h - 46
-    cv.rect(fx, fy, 110, 38, (150, 120, 100))
-    cv.rect(fx + 88, fy - 34, 14, 40, (130, 105, 90))
-    cv.rect(fx + 88, fy - 34, 14, 6, (90, 70, 60))
-    for i in range(8):
-        cv.rect(fx + 8 + i * 13, fy + 8, 8, 10, (90, 100, 115))
-    # smoke plume
-    for i, (dx, dy, r) in enumerate(((95, -44, 8), (104, -56, 11),
-                                     (116, -66, 14), (132, -74, 17))):
-        cv.ellipse(fx + dx, fy + dy, r, r * 2 // 3, (105, 105, 110))
-    # damaged corner + fire glow
-    cv.poly([(fx + 96, fy + 38), (fx + 110, fy + 20), (fx + 110, fy + 38)],
-            (80, 70, 60))
-    cv.ellipse(fx + 104, fy + 30, 6, 4, (250, 140, 60))
-    # apartment block
-    _building(cv, x + w - 62, y + h - 58, 48, 50, (200, 185, 160),
-              (140, 120, 100))
-    cv.rect(x, y + h - 8, w, 8, (140, 135, 120))
+    fx, fw, fh = x + w // 5, w * 3 // 5, h // 2
+    fy = y + h - fh - 8
+    cv.rect(fx, fy, fw, fh, (165, 150, 135))
+    cv.rect(fx + fw - 22, fy - 34, 12, 34, (140, 125, 110))
+    cv.rect(fx + fw - 24, fy - 38, 16, 5, (110, 95, 80))
+    for i in range(4):
+        cv.rect(fx + 8 + i * (fw - 16) // 3, fy + 10, 12, 10,
+                (90, 100, 115))
+    # damage: dark scorch + smoke
+    cv.poly([(fx + fw // 2, fy), (fx + fw // 2 + 18, fy + fh),
+             (fx + fw // 2 - 6, fy + fh)], (70, 62, 58))
+    for i in range(4):
+        _cloud(cv, fx + fw // 2 + i * 8, fy - 8 - i * 9, 10 + i * 3,
+               (105, 105, 110))
+    # rescue figures + stretcher
+    _person(cv, x + 26, y + h - 26, 9, (240, 140, 30))
+    _person(cv, x + w - 30, y + h - 26, 9, (240, 140, 30))
+    cv.rect(x + 40, y + h - 18, w - 84, 4, (200, 60, 50))
+    cv.rect(x, y + h - 6, w, 6, (130, 125, 115))
+
+
+def scene_israel(cv, x, y, w, h):
+    _sky(cv, x, y, w, h, (250, 230, 190), (245, 215, 160))
+    _sun(cv, x + 30, y + 22, 12)
+    # Tel Aviv skyline
+    for i, bh in enumerate((30, 44, 36, 50, 32)):
+        bx = x + 12 + i * (w - 24) // 5
+        cv.rect(bx, y + h - 14 - bh, 16, bh, (200, 180, 150))
+        for wy in range(y + h - 10 - bh, y + h - 20, 8):
+            cv.rect(bx + 3, wy, 4, 4, (120, 140, 170))
+    # two figures at a table (talks)
+    ty = y + h - 34
+    cv.rect(x + w // 2 - 26, ty, 52, 5, (120, 85, 55))
+    _person(cv, x + w // 2 - 34, ty - 6, 9, NAVY)
+    _person(cv, x + w // 2 + 34, ty - 6, 9, (90, 90, 100))
+    cv.rect(x, y + h - 8, w, 8, SAND)
+
+
+def scene_saudi(cv, x, y, w, h):
+    _sky(cv, x, y, w, h, (250, 225, 175), (240, 205, 150))
+    _sun(cv, x + w - 34, y + 22, 13)
+    # desert + transport plane
+    cv.rect(x, y + h - 16, w, 16, SAND)
+    px, py = x + w // 4, y + h // 3
+    cv.ellipse(px + 30, py, 34, 9, (120, 130, 140))
+    cv.poly([(px + 8, py - 2), (px - 8, py - 16), (px + 4, py + 2)],
+            (100, 110, 120))
+    cv.poly([(px + 24, py + 4), (px + 34, py + 16), (px + 44, py + 4)],
+            (100, 110, 120))
+    # troops boarding
+    for i in range(4):
+        _person(cv, px + 56 + i * 13, py + 30, 8, (90, 110, 70))
+    # flag
+    cv.line(x + 16, y + h - 16, x + 16, y + h - 52, INK2, 2)
+    cv.rect(x + 16, y + h - 52, 24, 14, GREEN)
 
 
 def scene_crete(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (140, 195, 230), (245, 235, 200))
-    _sun(cv, x + w - 40, y + 26, 13)
-    sea_y = y + h - 36
-    cv.vgrad(x, sea_y, w, 36, (60, 135, 185), (35, 85, 140))
-    # island hills
-    cv.poly([(x, sea_y), (x + 70, sea_y - 30), (x + 130, sea_y)],
-            (170, 150, 110))
-    cv.poly([(x + 100, sea_y), (x + 170, sea_y - 22), (x + w, sea_y)],
-            (185, 165, 125))
-    # rescue boat + dinghy
-    bx, by = x + 60, sea_y + 8
-    cv.poly([(bx, by), (bx + 52, by), (bx + 44, by + 10), (bx + 8, by + 10)],
-            (230, 90, 40))
-    cv.rect(bx + 16, by - 8, 20, 8, WHITE)
-    cv.rect(bx + 24, by - 16, 3, 8, INK)
-    dx, dy = x + 140, sea_y + 16
-    cv.ellipse(dx, dy, 26, 6, (250, 150, 50))
-    for i in range(5):
-        cv.circle(dx - 16 + i * 8, dy - 6, 3, (60, 50, 45))
-    for i in range(7):
-        cv.line(x + 10 + i * 32, sea_y + 26, x + 26 + i * 32,
-                sea_y + 26, (190, 222, 245), 2)
-
-
-def scene_tirana(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (200, 190, 180), (235, 228, 215))
-    _building(cv, x + 10, y + h - 62, 52, 54, (210, 195, 175),
-              (150, 130, 110))
-    _building(cv, x + w - 62, y + h - 62, 52, 54, (210, 195, 175),
-              (150, 130, 110))
-    # tear-gas clouds
-    for cx, cy, r in ((x + 80, y + 44, 20), (x + 130, y + 36, 24),
-                      (x + 180, y + 46, 18)):
-        cv.ellipse(cx, cy, r, r * 2 // 3, (235, 235, 228))
-    # crowd silhouettes with flags
-    for i in range(9):
-        cx = x + 30 + i * (w - 60) // 8
-        cy = y + h - 22
-        cv.circle(cx, cy - 12, 4, (40, 40, 48))
-        cv.rect(cx - 3, cy - 8, 6, 12, (40, 40, 48))
-        if i % 3 == 0:
-            cv.line(cx + 3, cy - 10, cx + 3, cy - 30, (40, 40, 48), 2)
-            cv.rect(cx + 3, cy - 30, 13, 8, RED)
-    # police line
-    for i in range(5):
-        cx = x + w // 2 - 40 + i * 20
-        cy = y + h - 34
-        cv.rect(cx - 5, cy - 14, 10, 14, (30, 45, 80))
-        cv.rect(cx - 6, cy - 18, 12, 5, (30, 45, 80))
-    cv.rect(x, y + h - 8, w, 8, (150, 140, 125))
-
-
-def scene_jharkhand(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (24, 30, 60), (70, 80, 115))
-    for i in range(16):
-        cv.circle(x + 8 + (i * 47) % (w - 16), y + 6 + (i * 31) % 40,
-                  1, (225, 232, 248))
-    cv.circle(x + w - 36, y + 22, 9, (235, 238, 245))
-    cv.circle(x + w - 42, y + 18, 8, (24, 30, 60))
-    # temple silhouette on hill
-    tx, ty = x + 26, y + h - 66
-    cv.poly([(tx, ty + 34), (tx + 16, ty), (tx + 32, ty + 34)],
-            (200, 170, 130))
-    cv.rect(tx + 12, ty + 20, 8, 14, (90, 70, 50))
-    cv.circle(tx + 16, ty - 3, 3, (250, 200, 90))
-    cv.poly([(x, y + h - 32), (x + 70, y + h - 52), (x + 140, y + h - 32)],
-            (45, 60, 55))
-    # highway with headlights
-    hy = y + h - 26
-    cv.poly([(x + 60, y + h), (x + 130, hy), (x + w, hy), (x + w, y + h)],
-            (52, 56, 66))
-    for i in range(5):
-        cv.line(x + 96 + i * 26, hy + 10 + i * 3, x + 110 + i * 26,
-                hy + 10 + i * 3, (250, 240, 200), 3)
-    # vehicle with hazard lights
-    vx, vy = x + 150, hy - 6
-    cv.rect(vx, vy, 44, 14, (200, 205, 215))
-    cv.rect(vx + 8, vy - 8, 26, 8, (170, 180, 195))
-    cv.circle(vx + 10, vy + 15, 5, (20, 20, 24))
-    cv.circle(vx + 34, vy + 15, 5, (20, 20, 24))
-    cv.circle(vx + 2, vy + 6, 3, (250, 200, 80))
-    cv.circle(vx + 42, vy + 6, 3, (250, 90, 60))
-    cv.ellipse(vx + 22, vy - 16, 20, 5, (240, 240, 240))
-
-
-def scene_okinawa(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (130, 190, 230), (240, 242, 235))
-    _sun(cv, x + 40, y + 26, 12)
-    _cloud(cv, x + 150, y + 24, 30)
-    sea_y = y + h - 42
-    cv.vgrad(x, sea_y, w, 42, (70, 150, 195), (40, 95, 155))
-    # island
-    cv.poly([(x + 96, sea_y + 6), (x + 142, sea_y - 24),
-             (x + 196, sea_y + 6)], (110, 160, 105))
-    cv.rect(x + 140, sea_y - 38, 5, 16, (90, 70, 50))
-    cv.ellipse(x + 142, sea_y - 44, 16, 9, (80, 140, 85))
-    cv.rect(x + 118, sea_y - 8, 18, 12, (240, 238, 230))
-    cv.poly([(x + 116, sea_y - 8), (x + 127, sea_y - 15),
-             (x + 138, sea_y - 8)], (170, 80, 60))
-    # seismic waves under the sea
-    import math
-    cx, cy = x + 60, sea_y + 12
-    for r in (8, 16, 24):
-        for a in range(0, 360, 10):
-            px = cx + int(r * math.cos(math.radians(a)))
-            py = cy + int(r * math.sin(math.radians(a)) * 0.5)
-            cv.circle(px, py, 1, (250, 220, 150))
-    cv.circle(cx, cy, 3, (250, 200, 100))
-    # seismograph line
-    pts = []
-    for i in range(26):
-        amp = 2 if i < 8 or i > 19 else (10 if i % 2 else -10)
-        pts.append((x + 150 + i * 4, y + 44 + amp))
-    for i in range(len(pts) - 1):
-        cv.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1],
-                RED, 2)
-
-
-def scene_tennis(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (120, 180, 225), (235, 240, 235))
-    # crowd band
-    cv.rect(x, y + 14, w, 18, (90, 100, 140))
-    for i in range(28):
-        cv.circle(x + 8 + i * (w - 16) // 27, y + 23, 2,
-                  (250, 220, 180) if i % 2 else (200, 210, 235))
-    # clay court
-    cy = y + 40
-    cv.poly([(x + 20, y + h - 6), (x + 60, cy), (x + w - 60, cy),
-             (x + w - 20, y + h - 6)], (196, 120, 80))
-    cv.line(x + 60, cy, x + 20, y + h - 6, WHITE, 2)
-    cv.line(x + w - 60, cy, x + w - 20, y + h - 6, WHITE, 2)
-    cv.line(x + w // 2, cy, x + w // 2, y + h - 6, WHITE, 2)
-    # net
-    ny = cy + (y + h - 6 - cy) // 2
-    cv.rect(x + 34, ny - 6, w - 68, 7, (40, 44, 52))
-    cv.rect(x + 34, ny - 6, w - 68, 2, WHITE)
-    # players
-    for px, py, col in ((x + 90, ny + 22, (240, 240, 240)),
-                        (x + w - 100, ny - 22, (178, 34, 34))):
-        cv.circle(px, py - 14, 4, (240, 205, 170))
-        cv.rect(px - 3, py - 10, 6, 12, col)
-        cv.line(px, py + 2, px - 6, py + 12, col, 3)
-        cv.line(px, py + 2, px + 7, py + 11, col, 3)
-        cv.ellipse(px + 12, py - 14, 6, 8, (60, 60, 66))
-    cv.circle(x + w // 2 + 14, ny - 16, 3, (210, 235, 120))
-    cv.line(x + w // 2 + 2, ny - 8, x + w // 2 + 12, ny - 14,
-            (210, 235, 120), 1)
-
-
-def scene_f1(cv, x, y, w, h):
-    _sky(cv, x, y, w, h, (250, 170, 110), (250, 225, 180))
-    _sun(cv, x + w - 48, y + 28, 14)
-    # floodlights
-    for fx in (x + 24, x + w - 30):
-        cv.rect(fx, y + 16, 4, 44, (70, 74, 84))
-        cv.rect(fx - 8, y + 8, 20, 10, (60, 64, 74))
-        for i in range(3):
-            cv.circle(fx - 4 + i * 6, y + 13, 2, (255, 250, 220))
-    # track
-    ty = y + h - 30
-    cv.rect(x, ty, w, 30, (64, 66, 74))
-    for i in range(8):
-        cv.rect(x + i * w // 8, ty, w // 16, 5,
-                RED if i % 2 else WHITE)
-    cv.line(x, ty + 18, x + w, ty + 18, WHITE, 2)
-    # F1 car
-    cx, cy = x + 60, ty - 12
-    cv.poly([(cx, cy + 10), (cx + 26, cy + 2), (cx + 78, cy + 2),
-             (cx + 108, cy + 10)], (30, 60, 140))
-    cv.rect(cx + 44, cy - 6, 22, 9, (30, 60, 140))
-    cv.circle(cx + 55, cy - 8, 5, (240, 240, 240))
-    cv.rect(cx + 100, cy - 2, 16, 4, (20, 24, 34))
-    cv.rect(cx - 8, cy + 6, 12, 4, (20, 24, 34))
-    cv.circle(cx + 22, cy + 13, 8, (16, 16, 20))
-    cv.circle(cx + 88, cy + 13, 8, (16, 16, 20))
-    cv.circle(cx + 22, cy + 13, 3, (150, 150, 158))
-    cv.circle(cx + 88, cy + 13, 3, (150, 150, 158))
-    # speed lines
+    _sky(cv, x, y, w, h, (170, 205, 235), (220, 235, 245))
+    _sun(cv, x + w - 30, y + 20, 12)
+    # sea + island coast
+    cv.rect(x, y + h // 2, w, h // 2, SEA)
+    cv.poly([(x, y + h // 2), (x + w // 3, y + h // 3),
+             (x + w // 2, y + h // 2)], (200, 175, 130))
+    # rescue boat
+    bx, by = x + w // 2, y + h * 2 // 3
+    cv.poly([(bx, by), (bx + 44, by), (bx + 36, by + 12),
+             (bx + 8, by + 12)], (230, 120, 40))
+    cv.rect(bx + 16, by - 10, 16, 10, WHITE)
+    cv.line(bx + 24, by - 10, bx + 24, by - 22, INK2, 2)
+    cv.rect(bx + 24, by - 22, 12, 7, RED)
+    # small dinghy with people
+    dx, dy = x + 18, y + h - 22
+    cv.poly([(dx, dy), (dx + 34, dy), (dx + 28, dy + 8),
+             (dx + 6, dy + 8)], (60, 60, 70))
+    _person(cv, dx + 12, dy - 2, 6, (200, 80, 60))
+    _person(cv, dx + 24, dy - 2, 6, (60, 90, 160))
     for i in range(4):
-        cv.line(cx - 34 - i * 6, cy + 2 + i * 4, cx - 8, cy + 2 + i * 4,
-                (250, 250, 250), 2)
+        wy = y + h // 2 + 10 + i * 8
+        for wx in range(x + 10 + (i % 2) * 12, x + w - 14, 28):
+            cv.line(wx, wy, wx + 11, wy, (140, 185, 215), 2)
+
+
+def scene_ecuador(cv, x, y, w, h):
+    _sky(cv, x, y, w, h, (200, 225, 240), (240, 240, 230))
+    # Andes ridge
+    cv.poly([(x, y + h), (x + w // 4, y + h // 3), (x + w // 2, y + h),
+             ], (120, 140, 120))
+    cv.poly([(x + w // 3, y + h), (x + w * 3 // 5, y + h // 4),
+             (x + w, y + h)], (100, 125, 105))
+    cv.poly([(x + w * 3 // 5 - 8, y + h // 4 + 8),
+             (x + w * 3 // 5, y + h // 4), (x + w * 3 // 5 + 8,
+             y + h // 4 + 8)], WHITE)
+    # ballot box + queue
+    cv.rect(x + w // 2 - 18, y + h - 34, 36, 28, (240, 200, 60))
+    cv.rect(x + w // 2 - 18, y + h - 34, 36, 6, NAVY)
+    cv.rect(x + w // 2 - 8, y + h - 46, 16, 12, WHITE)
+    _person(cv, x + 26, y + h - 26, 9, (60, 90, 160))
+    _person(cv, x + w - 26, y + h - 26, 9, (180, 60, 60))
+
+
+def scene_trump(cv, x, y, w, h):
+    _sky(cv, x, y, w, h, (190, 210, 235), (235, 240, 245))
+    # Capitol dome
+    cx = x + w // 3
+    cv.rect(cx - 34, y + h - 30, 68, 22, (230, 225, 215))
+    cv.ellipse(cx, y + h - 30, 26, 16, (210, 205, 195))
+    cv.rect(cx - 2, y + h - 58, 4, 14, (190, 185, 175))
+    for i in range(5):
+        cv.rect(cx - 28 + i * 13, y + h - 28, 4, 18, (200, 195, 185))
+    # AI chip
+    gx, gy, gs = x + w - 52, y + h // 3, 30
+    cv.rect(gx, gy, gs, gs, (40, 60, 90))
+    cv.rect(gx + 7, gy + 7, gs - 14, gs - 14, (70, 140, 190))
+    for i in range(4):
+        cv.rect(gx + 4 + i * 7, gy - 6, 3, 6, GOLD)
+        cv.rect(gx + 4 + i * 7, gy + gs, 3, 6, GOLD)
+        cv.rect(gx - 6, gy + 4 + i * 7, 6, 3, GOLD)
+        cv.rect(gx + gs, gy + 4 + i * 7, 6, 3, GOLD)
+    # question marks of pushback
+    draw_text(cv, gx + 8, gy - 26, "?", "SERIF", 20, RED)
+    draw_text(cv, cx + 30, y + 12, "?", "SERIF", 16, RED)
+    cv.rect(x, y + h - 8, w, 8, (150, 160, 140))
+
+
+def scene_luxon(cv, x, y, w, h):
+    _sky(cv, x, y, w, h, (185, 215, 240), (235, 242, 248))
+    # Beehive parliament (Wellington)
+    bx = x + w // 2
+    for i, (bw, bh) in enumerate(((56, 12), (46, 12), (36, 12),
+                                  (26, 10))):
+        cv.rect(bx - bw // 2, y + h - 16 - (i + 1) * 11, bw, bh,
+                (215, 200, 170))
+    cv.rect(bx - 3, y + h - 16 - 4 * 11 - 12, 6, 12, (190, 175, 145))
+    # hills + harbour
+    cv.poly([(x, y + h), (x + w // 4, y + h // 2), (x + w // 2, y + h)],
+            (110, 150, 110))
+    cv.poly([(x + w // 2, y + h), (x + w * 3 // 4, y + h // 2),
+             (x + w, y + h)], (95, 140, 100))
+    cv.rect(x, y + h - 8, w, 8, SEA)
+    # handshake table
+    _person(cv, bx - 40, y + h - 24, 8, NAVY)
+    _person(cv, bx + 40, y + h - 24, 8, (60, 130, 90))
+
+
+def scene_southsudan(cv, x, y, w, h):
+    _sky(cv, x, y, w, h, (250, 225, 175), (245, 215, 165))
+    _sun(cv, x + 28, y + 20, 12)
+    # registration tent
+    tx, tw = x + w // 4, w // 2
+    cv.poly([(tx - 6, y + h // 2), (tx + tw // 2, y + h // 5),
+             (tx + tw + 6, y + h // 2)], (240, 235, 220))
+    cv.rect(tx, y + h // 2, tw, h // 2 - 10, (235, 228, 210))
+    cv.rect(tx + tw // 2 - 10, y + h // 2 + 6, 20, h // 2 - 16,
+            (120, 100, 80))
+    # queue of voters
+    for i in range(4):
+        _person(cv, tx + tw + 14 + i * 13, y + h - 24, 8,
+                (180, 70, 60) if i % 2 else (60, 90, 160))
+    # ballot card held up
+    cv.rect(tx + tw + 10, y + h - 52, 12, 15, WHITE)
+    cv.rect(x, y + h - 8, w, 8, SAND)
+
+
+def scene_cygnus(cv, x, y, w, h):
+    _sky(cv, x, y, w, h, (30, 45, 80), (90, 120, 170))
+    # stars
+    for i in range(14):
+        sx = x + 8 + (i * 37) % (w - 16)
+        sy = y + 6 + (i * 23) % (h // 2)
+        cv.rect(sx, sy, 2, 2, WHITE)
+    # rocket
+    rx = x + w // 2
+    cv.rect(rx - 6, y + 14, 12, h - 44, (235, 235, 240))
+    cv.poly([(rx - 6, y + 14), (rx, y + 2), (rx + 6, y + 14)],
+            (200, 60, 50))
+    cv.circle(rx, y + 30, 3, (70, 140, 190))
+    cv.poly([(rx - 6, y + h - 30), (rx - 16, y + h - 16),
+             (rx - 6, y + h - 16)], (200, 60, 50))
+    cv.poly([(rx + 6, y + h - 30), (rx + 16, y + h - 16),
+             (rx + 6, y + h - 16)], (200, 60, 50))
+    # flame + smoke
+    cv.poly([(rx - 5, y + h - 30), (rx, y + h - 8),
+             (rx + 5, y + h - 30)], (250, 170, 60))
+    _cloud(cv, rx - 18, y + h - 12, 14, (200, 205, 215))
+    _cloud(cv, rx + 18, y + h - 12, 14, (200, 205, 215))
+    # ISS silhouette top right
+    ix, iy = x + w - 44, y + 16
+    cv.rect(ix, iy + 6, 30, 5, (200, 205, 215))
+    cv.rect(ix + 12, iy, 6, 16, (180, 185, 195))
+    cv.rect(ix - 8, iy + 7, 8, 3, (90, 130, 190))
+    cv.rect(ix + 30, iy + 7, 8, 3, (90, 130, 190))
 
 
 SCENES = {
-    "spain": scene_spain, "hormuz": scene_hormuz, "taiwan": scene_taiwan,
-    "victoria": scene_victoria, "israel": scene_israel,
-    "swiss": scene_swiss, "saudi": scene_saudi, "drones": scene_drones,
-    "kharkiv": scene_kharkiv, "crete": scene_crete,
-    "tirana": scene_tirana, "jharkhand": scene_jharkhand,
-    "okinawa": scene_okinawa, "tennis": scene_tennis, "f1": scene_f1,
+    "spain": scene_spain, "taiwan": scene_taiwan,
+    "kharkiv": scene_kharkiv, "israel": scene_israel,
+    "saudi": scene_saudi, "crete": scene_crete,
+    "ecuador": scene_ecuador, "trump": scene_trump,
+    "luxon": scene_luxon, "southsudan": scene_southsudan,
+    "cygnus": scene_cygnus,
 }
 
-# rough world-map pins for pictured stories 1..15 (lon/lat -> xy)
-MAP_PINS = [
-    (-3.7, 40.4), (56.5, 26.5), (121.0, 23.5), (145.0, -37.8),
-    (35.2, 31.8), (8.2, 46.8), (46.7, 24.6), (37.6, 55.8),
-    (36.2, 50.0), (24.9, 35.2), (19.8, 41.3), (85.5, 23.9),
-    (127.8, 26.3), (11.3, 44.5), (51.5, 25.3),
-]
-
-# simplified continents as polygons in map-box fractions (x, y)
+# simplified continent polygons (fractions of map box)
 CONTINENTS = [
-    [(0.02, 0.30), (0.10, 0.16), (0.20, 0.12), (0.28, 0.20), (0.30, 0.32),
-     (0.26, 0.44), (0.20, 0.48), (0.12, 0.42), (0.05, 0.40)],          # NAm
-    [(0.24, 0.52), (0.32, 0.50), (0.36, 0.60), (0.33, 0.78), (0.28, 0.88),
-     (0.25, 0.72), (0.23, 0.60)],                                     # SAm
-    [(0.46, 0.20), (0.52, 0.14), (0.58, 0.16), (0.57, 0.28), (0.50, 0.30),
-     (0.45, 0.26)],                                                   # Europe
-    [(0.47, 0.34), (0.56, 0.32), (0.62, 0.40), (0.60, 0.58), (0.54, 0.72),
-     (0.49, 0.60), (0.46, 0.46)],                                     # Africa
-    [(0.58, 0.14), (0.74, 0.10), (0.88, 0.16), (0.90, 0.30), (0.82, 0.42),
-     (0.72, 0.44), (0.66, 0.36), (0.58, 0.30)],                       # Asia
+    [(0.04, 0.22), (0.16, 0.14), (0.27, 0.20), (0.25, 0.34),
+     (0.18, 0.42), (0.10, 0.38), (0.05, 0.30)],                       # N America
+    [(0.20, 0.48), (0.27, 0.46), (0.30, 0.56), (0.26, 0.74),
+     (0.22, 0.80), (0.20, 0.62)],                                    # S America
+    [(0.44, 0.16), (0.52, 0.12), (0.56, 0.20), (0.52, 0.30),
+     (0.46, 0.30), (0.43, 0.23)],                                    # Europe
+    [(0.45, 0.36), (0.56, 0.34), (0.60, 0.46), (0.56, 0.66),
+     (0.50, 0.72), (0.46, 0.56)],                                    # Africa
+    [(0.57, 0.14), (0.78, 0.10), (0.90, 0.18), (0.88, 0.34),
+     (0.76, 0.42), (0.64, 0.36), (0.58, 0.24)],                       # Asia
     [(0.78, 0.48), (0.88, 0.50), (0.92, 0.58), (0.84, 0.62),
      (0.78, 0.56)],                                                   # SEAsia
     [(0.82, 0.66), (0.92, 0.64), (0.96, 0.72), (0.90, 0.80),
@@ -759,8 +575,8 @@ CONTINENTS = [
 def tag_chip(cv, x, y, tag, size=11):
     col = TAG_COLORS[tag]
     tw = int(text_width(tag, "SANSB", size)) + 12
-    cv.rect(x, y, tw, size + 8, col)
-    draw_text(cv, x + 6, y + 3, tag, "SANSB", size, WHITE)
+    cv.rect(int(x), int(y), tw, int(size) + 8, col)
+    draw_text(cv, int(x) + 6, int(y) + 3, tag, "SANSB", size, WHITE)
     return tw
 
 
@@ -780,203 +596,208 @@ def card_frame(cv, x, y, w, h):
     cv.rect(x + w - 2, y, 2, h, INK)
 
 
-def draw_map(cv, x, y, w, h):
+def draw_map(cv, x, y, w, h, pins):
     cv.rect(x, y, w, h, (214, 228, 238))
+    cv.rect(x, y, w, 2, INK)
+    cv.rect(x, y + h - 2, w, 2, INK)
+    cv.rect(x, y, 2, h, INK)
+    cv.rect(x + w - 2, y, 2, h, INK)
     for poly in CONTINENTS:
         pts = [(x + int(fx * w), y + int(fy * h)) for fx, fy in poly]
         cv.poly(pts, (196, 180, 140))
-    for i, (lon, lat) in enumerate(MAP_PINS, 1):
+    for (n, lon, lat) in pins:
         px = x + int((lon + 180) / 360 * w)
         py = y + int((90 - lat) / 180 * h)
-        px = max(x + 8, min(x + w - 8, px))
-        py = max(y + 8, min(y + h - 8, py))
-        cv.circle(px, py, 8, RED)
-        s = str(i)
+        px = max(x + 9, min(x + w - 9, px))
+        py = max(y + 9, min(y + h - 9, py))
+        cv.circle(px, py, 9, RED)
+        s = str(n)
         tw = text_width(s, "SANSB", 10)
         draw_text(cv, px - int(tw) // 2, py - 6, s, "SANSB", 10, WHITE)
 
 
-def hero_card(cv, x, y, w, h, n, story):
-    (kicker, head, body, why, source, tag, scene, region, field) = story
+def hero_card(cv, x, y, w, h, story):
+    (n, tier, region, field, kicker, head, body, source, tag,
+     scene, lon, lat) = story
     card_frame(cv, x, y, w, h)
-    sh = 150
+    sh = 118
     SCENES[scene](cv, x + 2, y + 2, w - 4, sh)
-    num_badge(cv, x + 24, y + 24, n, size=17)
-    ty = y + sh + 12
-    draw_text(cv, x + 12, ty, kicker, "SANSB", 12, RED)
-    tag_chip(cv, x + w - 12 - int(text_width(tag, "SANSB", 12)) - 12,
-             ty - 2, tag, size=12)
-    ty += 21
-    ty = draw_wrapped(cv, x + 12, ty, head, "SERIF", 25, INK, w - 24,
-                      28, max_lines=3)
-    ty += 3
-    ty = draw_wrapped(cv, x + 12, ty, body, "SERIFR", 15, INK2, w - 24,
-                      18, max_lines=6)
-    ty += 3
-    draw_wrapped(cv, x + 12, ty, why, "SANS", 12, (120, 60, 30), w - 24,
-                 15, max_lines=3)
-    draw_text(cv, x + 12, y + h - 20, source, "SANS", 11, MUTED)
-
-
-def grid_card(cv, x, y, w, h, n, story):
-    (kicker, head, body, source, tag, scene, region, field) = story
-    card_frame(cv, x, y, w, h)
-    sh = 96
-    SCENES[scene](cv, x + 2, y + 2, w - 4, sh)
-    num_badge(cv, x + 20, y + 20, n, size=15)
+    num_badge(cv, x + 22, y + 22, n, size=16)
     ty = y + sh + 10
-    draw_text(cv, x + 9, ty, kicker, "SANSB", 11, RED)
-    tag_chip(cv, x + w - 9 - int(text_width(tag, "SANSB", 11)) - 12,
+    draw_text(cv, x + 11, ty, kicker, "SANSB", 11, RED)
+    tag_chip(cv, x + w - 11 - int(text_width(tag, "SANSB", 11)) - 12,
              ty - 2, tag, size=11)
-    ty += 18
-    ty = draw_wrapped(cv, x + 9, ty, head, "SERIF", 18, INK, w - 18,
-                      20, max_lines=3)
+    ty += 19
+    ty = draw_wrapped(cv, x + 11, ty, head, "SERIF", 21, INK, w - 22,
+                      24, max_lines=2)
     ty += 2
-    draw_wrapped(cv, x + 9, ty, body, "SERIFR", 13, INK2, w - 18, 15,
-                 max_lines=6)
-    draw_text(cv, x + 9, y + h - 17, source, "SANS", 10, MUTED)
+    draw_wrapped(cv, x + 11, ty, body, "SERIFR", 13.5, INK2, w - 22,
+                 16, max_lines=5)
+    draw_text(cv, x + 11, y + h - 18, source, "SANS", 10.5, MUTED)
+
+
+def main_card(cv, x, y, w, h, story):
+    (n, tier, region, field, kicker, head, body, source, tag,
+     scene, lon, lat) = story
+    card_frame(cv, x, y, w, h)
+    sh = 74
+    SCENES[scene](cv, x + 2, y + 2, w - 4, sh)
+    num_badge(cv, x + 19, y + 19, n, size=14)
+    ty = y + sh + 8
+    draw_text(cv, x + 9, ty, kicker, "SANSB", 10, RED)
+    tag_chip(cv, x + w - 9 - int(text_width(tag, "SANSB", 10)) - 12,
+             ty - 2, tag, size=10)
+    ty += 16
+    ty = draw_wrapped(cv, x + 9, ty, head, "SERIF", 16, INK, w - 18,
+                      18, max_lines=2)
+    ty += 1
+    draw_wrapped(cv, x + 9, ty, body, "SERIFR", 11.5, INK2, w - 18,
+                 13.5, max_lines=5)
+    draw_text(cv, x + 9, y + h - 15, source, "SANS", 9.5, MUTED)
 
 
 def build():
     cv = Canvas(W, H, PAPER)
-    m = 28  # margin (supersampled coords = 2x final)
+    m = 24
     iw = W - 2 * m
+    gap = 10
 
-    total = len(HEROES) + len(GRID) + len(ALSO)
-    regions = {s[7] for s in HEROES} | {s[6] for s in GRID} | \
-        {s[3] for s in ALSO}
-    fields = {s[8] for s in HEROES} | {s[7] for s in GRID} | \
-        {s[4] for s in ALSO}
+    heroes = [s for s in STORIES if s[1] == 1]
+    mains = [s for s in STORIES if s[1] == 2]
+    extras = [s for s in STORIES if s[1] == 3]
+    regions = {s[2] for s in STORIES}
+    fields = {s[3] for s in STORIES}
+    pictured = sum(1 for s in STORIES if s[9])
 
-    # masthead
-    y = 16
-    draw_text(cv, m, y, "THE WORLD IN ONE DAY", "SANSB", 15, INK)
-    right = "%d DATED STORIES · %d REGIONS · %d FIELDS · ALL FROM " \
-            "SUNDAY 29 NOVEMBER 2026" % (total, len(regions), len(fields))
-    rw = text_width(right, "SANSB", 12)
-    draw_text(cv, m + iw - int(rw), y + 2, right, "SANSB", 12, INK)
-    y += 22
+    # ---- masthead ----
+    y = 12
+    draw_text(cv, m, y, "THE WORLD IN ONE DAY", "SANSB", 14, INK)
+    right = ("%d STORIES · %d REGIONS · %d FIELDS · %d ILLUSTRATIONS"
+             % (len(STORIES), len(regions), len(fields), pictured))
+    rw = text_width(right, "SANSB", 11)
+    draw_text(cv, m + iw - int(rw), y + 2, right, "SANSB", 11, INK)
+    y += 20
     cv.rect(m, y, iw, 3, INK)
-    y += 8
+    y += 6
     date_s = "Sunday 29 November 2026"
-    ds = fit_size(date_s, "SERIF", 64, iw)
-    draw_text(cv, m, y, date_s, "SERIF", ds, INK)
-    y += ds + 8
-    sub = ("Spain's conservatives win · Iran claims tankers mined off "
-           "Hormuz · Beijing answers Taiwan's vote")
-    draw_text(cv, m, y, sub, "SERIFR", 17, RED)
-    y += 26
+    ds = fit_size(date_s, "SERIF", 46, iw)
+    draw_centered(cv, W // 2, y, date_s, "SERIF", ds, INK)
+    y += ds + 6
+    head = "SPAIN TURNS RIGHT AFTER EIGHT YEARS"
+    hs = fit_size(head, "SERIF", 26, iw)
+    draw_centered(cv, W // 2, y, head, "SERIF", hs, RED)
+    y += hs + 4
+    sub = ("Conservatives win as Sanchez concedes — and Beijing says "
+           "\"reunification cannot be stopped\"")
+    draw_centered(cv, W // 2, y, sub, "SERIFR", 14, INK2)
+    y += 20
     cv.rect(m, y, iw, 2, INK)
-    y += 8
+    y += 7
 
-    # KPI strip
-    kw = iw // len(KPIS)
-    for i, (num, label) in enumerate(KPIS):
-        kx = m + i * kw
-        if i:
-            cv.rect(kx - 1, y + 2, 2, 44, (200, 192, 172))
-        nw = text_width(num, "SERIF", 26)
-        draw_text(cv, kx + (kw - int(nw)) // 2, y, num, "SERIF", 26, INK)
-        lw = wrap(label, "SANS", 10, kw - 12)
-        ly = y + 30
-        for ln in lw[:2]:
-            tw = text_width(ln, "SANS", 10)
-            draw_text(cv, kx + (kw - int(tw)) // 2, ly, ln, "SANS", 10,
-                      MUTED)
-            ly += 12
-    y += 52
-    cv.rect(m, y, iw, 2, INK)
-    y += 8
-
-    # region chips
+    # ---- regional bar ----
+    counts = {}
+    for s in STORIES:
+        counts[s[2]] = counts.get(s[2], 0) + 1
     cx = m
-    for name, count in REGION_CHIPS:
-        label = "%s %d" % (name, count)
+    for name in REGION_ORDER:
+        label = "%s %d" % (name, counts.get(name, 0))
         tw = int(text_width(label, "SANSB", 11)) + 14
-        col = REGION_COLORS.get(name, NAVY)
-        cv.rect(cx, y, tw, 20, col)
+        cv.rect(cx, y, tw, 20, REGION_COLORS.get(name, NAVY))
         draw_text(cv, cx + 7, y + 4, label, "SANSB", 11, WHITE)
         cx += tw + 6
-    y += 28
+    y += 27
 
-    # UTC timeline
-    cv.rect(m, y, iw, 24, NAVY)
-    draw_text(cv, m + 8, y + 5, "SUNDAY IN UTC", "SANSB", 12, WHITE)
-    tx = m + 128
-    for t, label in TIMELINE:
-        s = "%s %s" % (t, label)
-        draw_text(cv, tx, y + 6, t, "SANSB", 11, (250, 210, 120))
-        tx += int(text_width(t, "SANSB", 11)) + 5
-        draw_text(cv, tx, y + 6, label, "SANS", 11, WHITE)
-        tx += int(text_width(label, "SANS", 11)) + 14
-    y += 32
-
-    # heroes: 3 across
-    gap = 10
-    hw = (iw - 2 * gap) // 3
-    hh = 400
-    for i, story in enumerate(HEROES):
-        hero_card(cv, m + i * (hw + gap), y, hw, hh, i + 1, story)
-    y += hh + gap
-
-    # grid: 4 across x 3 rows
-    gw = (iw - 3 * gap) // 4
-    gh = 288
-    for r in range(3):
-        for c in range(4):
-            idx = r * 4 + c
-            grid_card(cv, m + c * (gw + gap), y + r * (gh + gap), gw, gh,
-                      4 + idx, GRID[idx])
-    y += 3 * gh + 2 * gap + gap
-
-    # also list + map
-    draw_text(cv, m, y, "ALSO ON SUNDAY 29 NOVEMBER — %d MORE DATED "
-              "STORIES" % len(ALSO), "SERIF", 17, INK)
-    note = "numbers %d–%d · every item names its source" % (
-        len(HEROES) + len(GRID) + 1, total)
-    nw = text_width(note, "SANS", 11)
-    draw_text(cv, m + iw - int(nw), y + 4, note, "SANS", 11, MUTED)
-    y += 24
+    # ---- statistics row ----
+    kw = iw // len(STATS)
+    for i, (num, label, ctx) in enumerate(STATS):
+        kx = m + i * kw
+        if i:
+            cv.rect(kx - 1, y + 2, 2, 52, (200, 192, 172))
+        nw = text_width(num, "SERIF", 26)
+        draw_text(cv, kx + (kw - int(nw)) // 2, y, num, "SERIF", 26, INK)
+        lw = wrap(label, "SANSB", 9.5, kw - 12)
+        ly = y + 30
+        for ln in lw[:2]:
+            tw = text_width(ln, "SANSB", 9.5)
+            draw_text(cv, kx + (kw - int(tw)) // 2, ly, ln, "SANSB",
+                      9.5, INK2)
+            ly += 11
+        cw = wrap(ctx, "SANS", 9, kw - 12)
+        for ln in cw[:2]:
+            tw = text_width(ln, "SANS", 9)
+            draw_text(cv, kx + (kw - int(tw)) // 2, ly, ln, "SANS", 9,
+                      MUTED)
+            ly += 10
+    y += 60
     cv.rect(m, y, iw, 2, INK)
     y += 8
-    map_w = 330
-    list_w = iw - map_w - gap
-    col_w = (list_w - 2 * gap) // 3
-    per_col = (len(ALSO) + 2) // 3
-    ly = y
-    for i, (place, text, source, region, field) in enumerate(ALSO):
-        col = i // per_col
-        row = i % per_col
-        x = m + col * (col_w + gap)
-        yy = y + row * 40
-        n = len(HEROES) + len(GRID) + 1 + i
-        draw_text(cv, x, yy, str(n), "SANSB", 13, RED)
-        body = "%s: %s (%s)" % (place, text, source.title())
-        draw_wrapped(cv, x + 28, yy, body, "SERIFR", 12.5, INK2,
-                     col_w - 28, 14, max_lines=2)
-        ly = max(ly, yy + 36)
-    mx = m + list_w + gap
-    draw_text(cv, mx, y - 2, "WHERE IT HAPPENED", "SANSB", 13, INK)
-    draw_map(cv, mx, y + 18, map_w, 210)
-    draw_text(cv, mx, y + 232, "pins = pictured stories 1–15", "SANS",
-              11, MUTED)
-    y = ly + 8
 
-    # date check footer
-    fh = 104
-    cv.rect(m, y, iw, fh, (250, 240, 235))
-    cv.rect(m, y, iw, 2, RED)
-    cv.rect(m, y + fh - 2, iw, 2, RED)
-    cv.rect(m, y, 2, fh, RED)
-    cv.rect(m + iw - 2, y, 2, fh, RED)
-    cv.rect(m, y, 92, fh, RED)
-    draw_text(cv, m + 10, y + 22, "DATE", "SANSB", 16, WHITE)
-    draw_text(cv, m + 10, y + 44, "CHECK", "SANSB", 16, WHITE)
-    draw_wrapped(cv, m + 104, y + 8, DATE_CHECK, "SANS", 11, INK2,
-                 iw - 118, 13, max_lines=6)
-    y += fh
+    # ---- body: cards left, rail right ----
+    rail_w = 640
+    main_w = iw - rail_w - gap
+    body_y = y
 
-    assert y <= H - 8, "layout overflow: y=%d H=%d" % (y, H)
+    hw = (main_w - 2 * gap) // 3
+    hh = 318
+    for i, story in enumerate(heroes):
+        hero_card(cv, m + i * (hw + gap), y, hw, hh, story)
+    y += hh + gap
+
+    gw = (main_w - 3 * gap) // 4
+    gh = 244
+    for r in range(2):
+        for c in range(4):
+            main_card(cv, m + c * (gw + gap), y + r * (gh + gap), gw,
+                      gh, mains[r * 4 + c])
+    y += 2 * gh + gap
+
+    # ---- right rail: map + additional news ----
+    rx = m + main_w + gap
+    ry = body_y
+    draw_text(cv, rx, ry, "WHERE IT HAPPENED — 19 PINS", "SANSB", 12,
+              INK)
+    ry += 18
+    pins = [(s[0], s[10], s[11]) for s in STORIES]
+    map_h = 262
+    draw_map(cv, rx, ry, rail_w, map_h, pins)
+    ry += map_h + 8
+    draw_text(cv, rx, ry, "ADDITIONAL NEWS — 8 MORE DATED STORIES",
+              "SERIF", 14, INK)
+    ry += 19
+    cv.rect(rx, ry, rail_w, 2, INK)
+    ry += 7
+    for s in extras:
+        (n, tier, region, field, kicker, head, body, source, tag,
+         scene, lon, lat) = s
+        draw_text(cv, rx, ry, str(n), "SANSB", 12, RED)
+        tx = rx + 26
+        tw = int(text_width(tag, "SANSB", 9)) + 12
+        tag_chip(cv, rx + rail_w - tw, ry - 1, tag, size=9)
+        draw_wrapped(cv, tx, ry, head, "SERIF", 13, INK,
+                     rail_w - 26 - tw - 8, 15, max_lines=1)
+        ry += 16
+        text = "%s (%s)" % (body, source)
+        ry = draw_wrapped(cv, tx, ry, text, "SERIFR", 10.5, INK2,
+                          rail_w - 26, 12.5, max_lines=2)
+        ry += 4
+
+    y = max(y, ry) + 4
+
+    # ---- footer: verification legend ----
+    cv.rect(m, y, iw, 2, INK)
+    y += 6
+    draw_text(cv, m, y, "VERIFICATION:", "SANSB", 10.5, INK)
+    fx = m + int(text_width("VERIFICATION: ", "SANSB", 10.5)) + 4
+    for tag in ("OFFICIAL", "CONFIRMED", "REPORTED", "CLAIM",
+                "DISPUTED"):
+        fx += tag_chip(cv, fx, y - 2, tag, size=9.5) + 6
+    note = ("All times UTC · provisional figures labelled · every "
+            "story names its source")
+    nw = text_width(note, "SANS", 10)
+    draw_text(cv, m + iw - int(nw), y, note, "SANS", 10, MUTED)
+    y += 22
+
+    assert y <= H - 6, "layout overflow: y=%d H=%d" % (y, H)
     return cv
 
 
@@ -985,7 +806,7 @@ def main():
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.png")
-    size = write_png(path, cv, 1024, 1024)
+    size = write_png(path, cv, OUT_W, OUT_H)
     print("wrote %s (%d bytes)" % (path, size))
 
 

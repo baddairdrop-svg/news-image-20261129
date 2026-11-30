@@ -11,18 +11,19 @@ entered by **@badd-airdrop2**.
 
 ## The image
 
-"THE WORLD IN ONE DAY": a 1024x1024 newspaper front page with a
-masthead, a six-number stat strip, colour region chips, a UTC
-timeline, three hero cards with drawn scenes of the actual
-events (Spain's election result, the Hormuz mine claim, Beijing's
-answer to Taiwan's vote), twelve grid cards each with its own
-drawn scene, a world map with numbered pins, a 22-story ALSO
-list, and a red DATE CHECK box.
+"THE WORLD IN ONE DAY": a 1024x576 (landscape 16:9) newspaper
+front page with a masthead, a big centered date, the day's main
+headline, a regional bar, a six-number statistics row, three
+hero cards and eight main cards — each with its own drawn scene
+of the actual event — a world map with 19 numbered pins, an
+eight-story additional-news list, and a verification legend
+(OFFICIAL / CONFIRMED / REPORTED / CLAIM / DISPUTED).
 
-37 dated stories · 10 regions · 15 fields. Every story happened
-or was first reported on Sunday 29 November 2026, as the named
-outlets reported it; items that only look like Sunday news are
-listed in DATE CHECK with their real dates. All times are UTC.
+19 dated stories · 10 regions · 8 fields · 11 illustrations.
+Every story happened or was first reported on Sunday
+29 November 2026, as the named outlets reported it. Provisional
+figures (Spain's seat count) stay labelled provisional; claims
+stay attributed. All times are UTC.
 
 ## Run it
 
