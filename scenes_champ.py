@@ -678,8 +678,63 @@ def scene_cygnus(cv, x, y, w, h):
     cv.rect(x + w * 3 // 5, ground - 3, w * 2 // 5, 3, (70, 110, 160))
 
 
+def scene_spainchart(cv, x, y, w, h):
+    # Parliament hemicycle: 350 seats as dots, majority marker,
+    # Congress silhouette along the bottom.
+    import math
+    _sky(cv, x, y, w, h, (246, 240, 226), (252, 248, 240))
+    # Congress silhouette strip at bottom
+    ground = y + h * 7 // 8
+    cv.rect(x, ground, w, h // 8, (222, 196, 158))
+    fx, fw = x + w * 3 // 8, w // 4
+    fy = ground - h // 5
+    cv.rect(fx, fy, fw, h // 5, (206, 178, 138))
+    cv.poly([(fx - w // 60, fy), (fx + fw // 2, fy - h // 10),
+             (fx + fw + w // 60, fy)], (188, 158, 116))
+    for i in range(5):
+        cx = fx + fw * (i + 1) // 6
+        cv.rect(cx - fw // 40, fy + h // 24, fw // 20, h // 8,
+                (230, 208, 172))
+    _flag(cv, fx + fw // 2, fy - h // 10, w // 14, h // 12,
+          [(196, 32, 40), (246, 196, 60), (196, 32, 40)])
+    # hemicycle of 350 seat dots
+    parties = [(116, (200, 40, 48)),      # PSOE
+               (48, (150, 150, 156)),     # others
+               (2, (40, 150, 140)),       # UPN
+               (132, (36, 84, 170)),      # PP
+               (52, (60, 160, 80))]       # Vox
+    total = sum(c for c, _ in parties)
+    cx, cy = x + w // 2, y + h * 4 // 5
+    rows = 8
+    radii = [h * (0.30 + 0.085 * r) for r in range(rows)]
+    weights = [r for r in radii]
+    counts = [max(6, int(round(total * wt / sum(weights))))
+              for wt in weights]
+    counts[-1] += total - sum(counts)
+    # seat index -> party colour, left to right
+    seat_col = []
+    for c, col in parties:
+        seat_col += [col] * c
+    idx = 0
+    # fill from outer row inward, left to right within each row
+    for r in range(rows - 1, -1, -1):
+        rad = radii[r]
+        n = counts[r]
+        for i in range(n):
+            ang = math.pi * (1 - (i + 0.5) / n)
+            px = int(cx + rad * 1.55 * math.cos(ang))
+            py = int(cy - rad * math.sin(ang))
+            cv.circle(px, py, max(2, h // 60), seat_col[idx])
+            idx += 1
+    # majority marker at centre top
+    cv.line(cx, cy - int(radii[-1]) - h // 12, cx, cy - int(radii[0]),
+            (24, 26, 34), 2)
+    cv.circle(cx, cy - int(radii[-1]) - h // 10, h // 28, (24, 26, 34))
+
+
 SCENES = {
     "spain": scene_spain,
+    "spainchart": scene_spainchart,
     "taiwan": scene_taiwan,
     "kharkiv": scene_kharkiv,
     "israel": scene_israel,
@@ -977,9 +1032,11 @@ CONTINENTS = [
 
 # Pin label offsets (dx, dy) in map px for crowded areas.
 PIN_OFFSETS = {
-    13: (-34, -20), 15: (16, -26), 16: (-36, 2), 17: (16, 18),
-    1: (-10, -22), 3: (16, -20), 6: (-36, 8), 19: (14, 10),
-    14: (18, 16), 5: (14, -18), 12: (-30, -14),
+    1: (-14, 16), 3: (14, -16), 13: (20, 16), 6: (-16, 18),
+    14: (-24, -8), 15: (-28, -20), 28: (0, -28), 30: (26, -12),
+    29: (18, 16), 16: (-20, 16), 27: (18, 12), 17: (16, -16),
+    22: (-22, 10), 23: (18, 18), 25: (16, -18), 26: (-18, 14),
+    5: (10, 18), 4: (-16, -14),
 }
 
 

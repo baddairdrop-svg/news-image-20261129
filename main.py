@@ -291,7 +291,7 @@ STORIES = [
     (1, "hero", "EUROPE", "POLITICS",
      "SPAIN TURNS RIGHT AFTER EIGHT YEARS",
      "132 seats provisional at 99.97% counted; Sanchez concedes.",
-     "REUTERS", "CONFIRMED", "spain", -3.7, 40.4),
+     "REUTERS", "CONFIRMED", "spainchart", -3.7, 40.4),
     (2, "hero", "E. ASIA", "POLITICS",
      "BEIJING: REUNIFICATION 'CANNOT BE STOPPED'",
      "Beijing answers Taiwan's Nov 28 vote; Taipei urges respect.",
@@ -332,38 +332,82 @@ STORIES = [
      "CYGNUS XL LIFTS OFF FOR THE ISS",
      "Falcon 9 at 15:47 UTC with 11,000 lb of cargo for the ISS.",
      "NASA", "OFFICIAL", "cygnus", -80.6, 28.5),
-    (12, "add", "MID-EAST", "SPORT",
-     "ANTONELLI WINS QATAR GP",
-     "Tenth win of the season at Lusail.",
-     "REUTERS", "CONFIRMED", "f1", 51.5, 25.4),
-    (13, "add", "EUROPE", "SPORT",
-     "FRANCE BEAT BOKS 40-34",
-     "Last-play try wins the final.",
-     "REUTERS", "CONFIRMED", "rugby", -0.3, 51.5),
-    (14, "add", "EUROPE", "SPORT",
-     "ITALY WIN DAVIS CUP AGAIN",
-     "Fourth straight; Spain beaten 2-1.",
-     "ATP TOUR", "CONFIRMED", "tennis", 11.3, 44.5),
-    (15, "add", "EUROPE", "SPORT",
-     "ARSENAL 2-2 MAN CITY",
-     "Timber header denies City late.",
-     "REUTERS", "CONFIRMED", "football", -0.1, 51.6),
-    (16, "add", "SE ASIA", "WEATHER",
-     "BMKG HEAVY RAIN ALERT",
-     "15 provinces on Siaga alert.",
-     "ANTARA", "OFFICIAL", "rain", 106.8, -6.2),
-    (17, "add", "SE ASIA", "POLITICS",
-     "PRABOWO ALLEGES PLOT",
-     "Says ex-chief plotted to kill him.",
-     "REUTERS", "CLAIM", "golkar", 106.8, -6.6),
-    (18, "add", "SE ASIA", "DISASTER",
-     "KOH SAMUI FLOODS",
-     "Flash floods submerge roads, homes.",
-     "KHAOSOD", "CONFIRMED", "flood", 100.0, 9.5),
-    (19, "add", "S. ASIA", "CONFLICT",
+    (12, "add", "N. AMERICA", "ECONOMY",
+     "CANADA: $831M CLAWBACK IF STELLANTIS CUTS",
+     "Ottawa warns over Brampton plant.",
+     "GLOBE AND MAIL / CP", "OFFICIAL", "none", -75.7, 45.4),
+    (13, "add", "EUROPE", "CONFLICT",
+     "ZAPORIZHZHIA BOMBS: GIRL PULLED FROM RUBBLE",
+     "Woman killed; daughter, 14, rescued.",
+     "AP", "CONFIRMED", "none", 35.2, 47.8),
+    (14, "add", "EUROPE", "DISASTER",
+     "FIRE GUTS NAMUR CITY HALL",
+     "Two of three wings destroyed.",
+     "HLN", "CONFIRMED", "none", 4.9, 50.5),
+    (15, "add", "EUROPE", "POLITICS",
+     "NO 10 SHELVES MANDELSON PEERAGE PLAN",
+     "No timetable given for the bill.",
+     "BBC", "CONFIRMED", "none", -0.1, 51.5),
+    (16, "add", "MID-EAST", "CONFLICT",
+     "ISRAEL APPROVES GAZA FORCE PILOT",
+     "Cabinet backs stabilization contingent.",
+     "REUTERS", "OFFICIAL", "none", 34.5, 31.5),
+    (17, "add", "MID-EAST", "ECONOMY",
+     "IRAN RIAL CROSSES 3M PER DOLLAR",
+     "Record low; inflation at 88.7%.",
+     "REUTERS", "REPORTED", "none", 51.4, 35.7),
+    (18, "add", "AFRICA", "ECONOMY",
+     "NIGER SANCTIONS CNPC, TAKES BACK FIELDS",
+     "Agadem licences withdrawn.",
+     "AFP", "OFFICIAL", "none", 2.1, 13.5),
+    (19, "add", "AFRICA", "HEALTH",
+     "DR CONGO EBOLA DEATHS PASS 6,000",
+     "Second-largest outbreak on record.",
+     "WHO", "REPORTED", "none", 29.2, -1.7),
+    (20, "add", "S. ASIA", "CONFLICT",
      "GUNMEN KILL 11 MINERS",
      "Ambush on coal trucks in Kohlu.",
-     "REUTERS", "CONFIRMED", "miners", 69.0, 29.9),
+     "REUTERS", "CONFIRMED", "none", 69.0, 29.9),
+    (21, "add", "S. ASIA", "POLITICS",
+     "TWO KILLED IN BANGLADESH CLASHES",
+     "Fighting near Padma Bridge.",
+     "AFP", "CONFIRMED", "none", 90.4, 23.2),
+    (22, "add", "SE ASIA", "WEATHER",
+     "BMKG HEAVY RAIN ALERT",
+     "15 provinces on Siaga alert.",
+     "ANTARA", "OFFICIAL", "none", 106.8, -6.2),
+    (23, "add", "SE ASIA", "POLITICS",
+     "PRABOWO ALLEGES PLOT",
+     "Says ex-chief plotted to kill him.",
+     "REUTERS", "CLAIM", "none", 106.8, -6.6),
+    (24, "add", "SE ASIA", "DISASTER",
+     "KOH SAMUI FLOODS",
+     "Flash floods submerge roads, homes.",
+     "KHAOSOD", "CONFIRMED", "none", 100.0, 9.5),
+    (25, "add", "SE ASIA", "POLITICS",
+     "PHILIPPINES PROTESTS CHINA EEZ SURVEY",
+     "Research vessel off Ilocos Norte.",
+     "REUTERS", "OFFICIAL", "none", 120.6, 18.5),
+    (26, "add", "E. ASIA", "DEFENCE",
+     "PLA PATROLS AROUND SCARBOROUGH SHOAL",
+     "Combat-readiness patrols announced.",
+     "REUTERS", "OFFICIAL", "none", 117.8, 15.2),
+    (27, "add", "MID-EAST", "SPORT",
+     "ANTONELLI WINS QATAR GP",
+     "Tenth win of the season at Lusail.",
+     "REUTERS", "CONFIRMED", "none", 51.5, 25.4),
+    (28, "add", "EUROPE", "SPORT",
+     "FRANCE BEAT BOKS 40-34",
+     "Last-play try wins the final.",
+     "REUTERS", "CONFIRMED", "none", -0.3, 51.5),
+    (29, "add", "EUROPE", "SPORT",
+     "ITALY WIN DAVIS CUP AGAIN",
+     "Fourth straight; Spain beaten 2-1.",
+     "ATP TOUR", "CONFIRMED", "none", 11.3, 44.5),
+    (30, "add", "EUROPE", "SPORT",
+     "ARSENAL 2-2 MAN CITY",
+     "Timber header denies City late.",
+     "REUTERS", "CONFIRMED", "none", -0.1, 51.6),
 ]
 
 STATS = [
@@ -376,15 +420,58 @@ STATS = [
 ]
 
 REGION_ORDER = [
-    ("N. AMERICA", 1), ("S. AMERICA", 1), ("EUROPE", 6),
-    ("MID-EAST", 3), ("AFRICA", 1), ("S. ASIA", 1),
-    ("SE ASIA", 3), ("E. ASIA", 1), ("OCEANIA", 1), ("SPACE", 1),
+    ("N. AMERICA", 2), ("S. AMERICA", 1), ("EUROPE", 9),
+    ("MID-EAST", 5), ("AFRICA", 3), ("S. ASIA", 2),
+    ("SE ASIA", 4), ("E. ASIA", 2), ("OCEANIA", 1), ("SPACE", 1),
 ]
 
 WHY = {
     1: "Right returns after eight years.",
     2: "Beijing's line after DPP gains.",
     3: "Civilian toll, claimed strike.",
+}
+
+# Key-number tags drawn on pictured cards' images.
+STAT_TAG = {
+    3: "11 INJURED",
+    4: "DUE DEC 6",
+    6: "2,500 ASHORE",
+    7: "13.8M VOTERS",
+    8: "13 GOP REPS",
+    9: "1 SEAT SHORT",
+    10: "TO DEC 5",
+    11: "15:47 UTC",
+}
+
+# Short display lines for the ALSO ON SUNDAY list.
+LIST_HEAD = {
+    12: "Canada: $831M clawback warning",
+    13: "Zaporizhzhia: girl pulled from rubble",
+    14: "Fire guts Namur city hall",
+    15: "No 10 shelves Mandelson plan",
+    16: "Israel approves Gaza force pilot",
+    17: "Iran rial crosses 3M per dollar",
+    18: "Niger sanctions CNPC",
+    19: "DR Congo Ebola deaths pass 6,000",
+    20: "Gunmen kill 11 miners",
+    21: "Two killed in Bangladesh clashes",
+    22: "BMKG heavy rain alert",
+    23: "Prabowo alleges plot",
+    24: "Koh Samui floods",
+    25: "Philippines protests China survey",
+    26: "PLA patrols Scarborough Shoal",
+    27: "Antonelli wins Qatar GP",
+    28: "France beat Boks 40-34",
+    29: "Italy win Davis Cup again",
+    30: "Arsenal 2-2 Man City",
+}
+
+LIST_SRC = {
+    12: "GLOBE/CP", 13: "AP", 14: "HLN", 15: "BBC", 16: "REUTERS",
+    17: "REUTERS", 18: "AFP", 19: "WHO", 20: "REUTERS", 21: "AFP",
+    22: "ANTARA", 23: "REUTERS", 24: "KHAOSOD", 25: "REUTERS",
+    26: "REUTERS", 27: "REUTERS", 28: "REUTERS", 29: "ATP",
+    30: "REUTERS",
 }
 
 # Display headlines: the locked words, set in sentence case so the
@@ -401,14 +488,25 @@ DISPLAY_HEAD = {
     9: "Luxon talks coalition",
     10: "South Sudan voter sign-up",
     11: "Cygnus XL lifts off for the ISS",
-    12: "Antonelli wins Qatar GP",
-    13: "France beat Boks 40-34",
-    14: "Italy win Davis Cup again",
-    15: "Arsenal 2-2 Man City",
-    16: "BMKG heavy rain alert",
-    17: "Prabowo alleges plot",
-    18: "Koh Samui floods",
-    19: "Gunmen kill 11 miners",
+    12: "Canada: $831M clawback if Stellantis cuts",
+    13: "Zaporizhzhia bombs: girl pulled from rubble",
+    14: "Fire guts Namur city hall",
+    15: "No 10 shelves Mandelson peerage plan",
+    16: "Israel approves Gaza force pilot",
+    17: "Iran rial crosses 3M per dollar",
+    18: "Niger sanctions CNPC, takes back fields",
+    19: "DR Congo Ebola deaths pass 6,000",
+    20: "Gunmen kill 11 miners",
+    21: "Two killed in Bangladesh clashes",
+    22: "BMKG heavy rain alert",
+    23: "Prabowo alleges plot",
+    24: "Koh Samui floods",
+    25: "Philippines protests China EEZ survey",
+    26: "PLA patrols around Scarborough Shoal",
+    27: "Antonelli wins Qatar GP",
+    28: "France beat Boks 40-34",
+    29: "Italy win Davis Cup again",
+    30: "Arsenal 2-2 Man City",
 }
 
 
@@ -450,7 +548,7 @@ def draw_masthead(cv):
     cv.rect(0, D(44), CW, D(3), CRIMSON)
     draw_text(cv, MARGIN + 2, 9, "THE WORLD IN ONE DAY", "SERIF", 27,
               PAPER, 1.2)
-    draw_text(cv, 560, 8, "19 STORIES · 10 REGIONS · 8 FIELDS",
+    draw_text(cv, 560, 8, "30 STORIES · 10 REGIONS · 10 FIELDS",
               "SANSB", 14.5, GOLD, 0.6)
     draw_text(cv, 560, 26, "EVERY STORY SOURCED AND DATE-CHECKED",
               "SANS", 10, (196, 202, 222), 0.6)
@@ -515,6 +613,13 @@ def draw_timeline(cv):
         cv.circle(D(x - 9), D(y + 9.5), D(2), GOLD)
 
 
+def stat_tag(cv, x, y, text, size=9.5):
+    """Key-number label at an image's bottom-left corner."""
+    w = text_width(text, "SANSB", size) + 12
+    cv.rect(D(x), D(y), D(w), D(size + 6.5), INK)
+    draw_text(cv, x + 6, y + 3, text, "SANSB", size, PAPER)
+
+
 def draw_hero(cv, story, x, y, w, h):
     n, _, region, field, head, summ, src, status, scene, _, _ = story
     card_shell(cv, x, y, w, h)
@@ -523,6 +628,15 @@ def draw_hero(cv, story, x, y, w, h):
     SCENES[scene](cv, D(x + 2), D(y + 4), D(w - 4), D(img_h))
     cv.frame(D(x + 2), D(y + 4), D(w - 4), D(img_h), INK, D(1.2))
     num_badge(cv, x + 9, y + 11, n, r=14)
+    if scene == "spainchart":
+        draw_text(cv, x + 34, y + 8, "176 = MAJORITY", "SANSB", 10,
+                  INK)
+        draw_text(cv, x + w - 108, y + 8, "PP 132 · VOX 52",
+                  "SANSB", 10, (36, 84, 170))
+        draw_text(cv, x + w - 108, y + 21, "PSOE 116", "SANSB", 10,
+                  (200, 40, 48))
+    if n in STAT_TAG:
+        stat_tag(cv, x + 8, y + 4 + img_h - 22, STAT_TAG[n])
     ty = y + img_h + 10
     draw_text(cv, x + 12, ty, "%s · %s" % (region, field), "SANSB",
               11.5, REGION_COLOR[region], 0.8)
@@ -550,6 +664,8 @@ def draw_main_card(cv, story, x, y, w, h):
     SCENES[scene](cv, D(x + 4), D(y + 2), D(img_w), D(h - 4))
     cv.frame(D(x + 4), D(y + 2), D(img_w), D(h - 4), INK, D(1.2))
     num_badge(cv, x + 9, y + 7, n, r=12)
+    if n in STAT_TAG:
+        stat_tag(cv, x + 8, y + h - 22, STAT_TAG[n], size=8)
     tx = x + img_w + 12
     tw = w - img_w - 22
     ty = y + 8
@@ -571,35 +687,29 @@ def draw_additional(cv, stories, x, y, w, h):
     cv.rect(D(x), D(y), D(w), D(h), PAPER)
     cv.frame(D(x), D(y), D(w), D(h), INK, D(1.4))
     cv.rect(D(x), D(y), D(w), D(24), INK)
-    draw_text(cv, x + 12, y + 5, "MORE FROM SUNDAY", "SANSB", 14.5,
+    draw_text(cv, x + 12, y + 5, "ALSO ON SUNDAY", "SANSB", 14.5,
               PAPER, 1.0)
-    draw_text(cv, x + w - 118, y + 6, "8 MORE STORIES", "SANSB", 11,
+    draw_text(cv, x + w - 132, y + 6, "19 MORE STORIES", "SANSB", 11,
               GOLD)
-    cols, rows = 2, 4
-    col_w = (w - 16) / cols
-    row_h = (h - 27) / rows
+    cols, rows = 2, 10
+    col_w = (w - 20) / cols
+    row_h = (h - 30) / rows
     for i, s in enumerate(stories):
         n, _, region, field, head, summ, src, status, scene, _, _ = s
-        r, c = divmod(i, cols)
-        cx0 = x + 8 + c * col_w
+        c, r = divmod(i, rows)
+        cx0 = x + 10 + c * col_w
         cy0 = y + 27 + r * row_h
-        THUMBS[scene](cv, D(cx0), D(cy0), D(60), D(row_h - 6))
-        cv.frame(D(cx0), D(cy0), D(60), D(row_h - 6), INK, D(1))
-        num_badge(cv, cx0 + 4, cy0 + 4, n, r=10)
-        tx = cx0 + 66
-        tw = col_w - 72
-        draw_wrapped(cv, tx, cy0 + 1, DISPLAY_HEAD[n], "SERIF", 13,
-                     INK, tw, 15, max_lines=1)
-        draw_wrapped(cv, tx, cy0 + 15, summ, "SANS", 11, (52, 56, 70),
-                     tw, 13, max_lines=1)
-        draw_text(cv, tx, cy0 + 28, "%s · %s" % (src, region),
-                  "SANSB", 9.5, MUTED)
-        status_chip(cv, cx0 + col_w - 8
-                    - text_width(status, "SANSB", 9) - 14, cy0 + 25,
-                    status, size=9)
+        cv.rect(D(cx0), D(cy0 + 4), D(5), D(5), STATUS_COLOR[status])
+        num_s = str(n)
+        draw_text(cv, cx0 + 9, cy0 + 1, num_s, "SANSB", 11, CRIMSON)
+        hx = cx0 + 9 + text_width(num_s, "SANSB", 11) + 6
+        draw_text(cv, hx, cy0 + 1, LIST_HEAD[n], "SANSB", 11, INK)
+        sw = text_width(LIST_SRC[n], "SANS", 9.5)
+        draw_text(cv, cx0 + col_w - 8 - sw, cy0 + 2.5, LIST_SRC[n],
+                  "SANS", 9.5, MUTED)
         if r < rows - 1:
-            cv.rect(D(cx0), D(cy0 + row_h - 3), D(col_w - 6), D(0.8),
-                    FAINT)
+            cv.rect(D(cx0), D(cy0 + row_h - 1.5), D(col_w - 10),
+                    D(0.7), FAINT)
 
 
 def draw_map_panel(cv, stories, x, y, w, h):
@@ -608,7 +718,7 @@ def draw_map_panel(cv, stories, x, y, w, h):
     cv.rect(D(x), D(y), D(w), D(24), INK)
     draw_text(cv, x + 12, y + 5, "WHERE IT HAPPENED", "SANSB", 14.5,
               PAPER, 1.0)
-    draw_text(cv, x + w - 78, y + 6, "19 PINS", "SANSB", 11.5, GOLD)
+    draw_text(cv, x + w - 78, y + 6, "30 PINS", "SANSB", 11.5, GOLD)
     mx, my = x + 8, y + 32
     mw, mh = w - 16, h - 40
     cv.vgrad(D(mx), D(my), D(mw), D(mh), (168, 196, 222),
@@ -634,8 +744,8 @@ def draw_footer(cv):
                   (210, 216, 232))
         lx += w + 5 + text_width(meaning, "SANS", 10) + 14
     draw_text(cv, MARGIN, y + 25,
-              "DATE CHECK: all stories dated Sunday 29 Nov 2026; "
-              "Saturday items (Kunar, Myanmar, LA quake) removed.",
+              "DATE CHECK — IN: all 30 dated Sun 29 Nov 2026 · "
+              "LEFT OUT: Saturday items (Kunar, Myanmar, LA quake)",
               "SANS", 10, (196, 202, 222))
     src = "SOURCES: REUTERS · AP · AFP · EFE · ANTARA · NASA"
     draw_text(cv, 1024 - MARGIN - text_width(src, "SANSB", 10), y + 25,
@@ -654,8 +764,8 @@ def main():
     heroes = [s for s in STORIES if s[1] == "hero"]
     mains = [s for s in STORIES if s[1] == "main"]
     adds = [s for s in STORIES if s[1] == "add"]
-    assert len(heroes) == 3 and len(mains) == 8 and len(adds) == 8
-    assert [s[0] for s in STORIES] == list(range(1, 20))
+    assert len(heroes) == 3 and len(mains) == 8 and len(adds) == 19
+    assert [s[0] for s in STORIES] == list(range(1, 31))
 
     hero_y, hero_h = 249, 256
     hero_w = (CONTENT_W - 2 * GAP) / 3
@@ -676,9 +786,9 @@ def main():
                    CONTENT_W - 640, bot_h)
     for lx, ly, n in getattr(cv, "pin_labels", []):
         s = str(n)
-        tw = text_width(s, "SANSB", 11)
-        draw_text(cv, lx / SS - tw / 2, ly / SS - 5.5, s, "SANSB", 11,
-                  PAPER)
+        tw = text_width(s, "SANSB", 9.5)
+        draw_text(cv, lx / SS - tw / 2, ly / SS - 4.75, s, "SANSB",
+                  9.5, PAPER)
 
     draw_footer(cv)
 
