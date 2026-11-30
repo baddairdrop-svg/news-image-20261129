@@ -1,10 +1,11 @@
 """THE WORLD IN ONE DAY - Sunday 29 November 2026.
 
-Final redesign: dark editorial edition. Square 1024x1024.
+Final redesign: light broadsheet edition. Square 1024x1024.
 Pure Python 3 standard library. All type is set from DejaVu
 glyph bitmaps in glyphs.py; all illustrations are original
-procedural drawings in scenes_final.py. 29 verified stories,
-10 regions. Output is byte-identical across runs.
+procedural drawings in scenes_v3.py (11 scenes + 18 thumbs).
+29 fact-audited stories, 10 regions. Output is byte-identical
+across runs.
 """
 import base64
 import os
@@ -12,27 +13,28 @@ import struct
 import zlib
 
 import glyphs
-from scenes_final import SCENES, draw_world_map
+from scenes_v3 import SCENES, THUMBS, draw_world_map
 
 SS = 2                      # supersample factor
 W = H = 1024
 CW = CH = W * SS
 
-BG = (12, 16, 28)
-PANEL = (20, 26, 42)
-PANEL2 = (26, 34, 54)
-CREAM = (245, 240, 228)
-INK = (24, 26, 34)
-NAVY2 = (34, 46, 80)
-CRIMSON = (205, 48, 60)
-GOLD = (212, 172, 66)
-MUTED = (164, 170, 188)
-BODY = (202, 208, 224)
-FAINT = (54, 62, 86)
-GREEN = (52, 150, 92)
-AMBER = (205, 140, 36)
-BLUE = (64, 116, 190)
-PURPLE = (140, 96, 180)
+BG = (250, 246, 236)
+PANEL = (255, 253, 248)
+PANEL2 = (244, 238, 224)
+CREAM = (250, 246, 236)
+INK = (22, 30, 52)
+NAVY = (24, 38, 72)
+CRIMSON = (186, 36, 48)
+GOLD = (168, 130, 40)
+MUTED = (100, 106, 122)
+BODY = (54, 60, 78)
+FAINT = (216, 208, 190)
+FRAME = (170, 162, 140)
+GREEN = (34, 128, 74)
+AMBER = (190, 120, 24)
+BLUE = (40, 96, 176)
+PURPLE = (120, 80, 170)
 
 STATUS_COLOR = {
     "CONFIRMED": GREEN,
@@ -42,16 +44,16 @@ STATUS_COLOR = {
 }
 
 REGION_COLOR = {
-    "N. AMERICA": (96, 150, 220),
-    "S. AMERICA": (70, 190, 140),
-    "EUROPE": (110, 130, 230),
-    "MID-EAST": (240, 170, 70),
-    "AFRICA": (220, 140, 80),
-    "S. ASIA": (240, 110, 130),
-    "SE ASIA": (70, 200, 190),
-    "E. ASIA": (240, 90, 110),
-    "OCEANIA": (100, 180, 240),
-    "SPACE": (160, 140, 240),
+    "N. AMERICA": (40, 96, 176),
+    "S. AMERICA": (24, 140, 100),
+    "EUROPE": (60, 80, 200),
+    "MID-EAST": (200, 130, 30),
+    "AFRICA": (190, 100, 40),
+    "S. ASIA": (200, 70, 100),
+    "SE ASIA": (20, 150, 140),
+    "E. ASIA": (200, 50, 80),
+    "OCEANIA": (50, 130, 200),
+    "SPACE": (120, 100, 200),
 }
 
 
@@ -283,7 +285,7 @@ def draw_centered(cv, cx, y, s, face_name, size, rgb, tracking=0.0):
     draw_text(cv, cx - w / 2, y, s, face_name, size, rgb, tracking)
 
 
-# ---------------- editorial data (locked, verified research) ----------------
+# ---------------- editorial data (locked, fact-audited) ----------------
 # (n, tier, region, field, headline, summary, source, status, scene,
 #  lon, lat)
 
@@ -504,10 +506,10 @@ def num_badge(cv, x, y, n, r=13):
 
 def card_shell(cv, x, y, w, h):
     cv.rect(D(x), D(y), D(w), D(h), PANEL)
-    cv.frame(D(x), D(y), D(w), D(h), (90, 100, 128), D(1.2))
+    cv.frame(D(x), D(y), D(w), D(h), FRAME, D(1.2))
 
 
-# ---------------- dark editorial layout ----------------
+# ---------------- light broadsheet layout ----------------
 
 MARGIN = 12
 GAP = 10
@@ -515,47 +517,49 @@ CONTENT_W = 1024 - 2 * MARGIN
 
 
 def draw_masthead(cv):
-    cv.rect(0, 0, CW, D(44), (8, 10, 18))
-    cv.rect(0, D(44), CW, D(3), GOLD)
-    draw_text(cv, MARGIN + 2, 9, "THE WORLD IN ONE DAY", "SERIF", 27,
+    cv.rect(0, 0, CW, D(46), NAVY)
+    cv.rect(0, D(46), CW, D(3), GOLD)
+    draw_text(cv, MARGIN + 2, 10, "THE WORLD IN ONE DAY", "SERIF", 27,
               CREAM, 1.2)
-    draw_text(cv, 560, 8, "29 STORIES · 10 REGIONS · 10 FIELDS",
-              "SANSB", 14.5, GOLD, 0.6)
-    draw_text(cv, 560, 26, "EVERY STORY SOURCED AND DATE-CHECKED",
-              "SANS", 10, MUTED, 0.6)
+    draw_text(cv, 560, 9, "29 STORIES · 10 REGIONS · 10 FIELDS",
+              "SANSB", 14.5, (240, 210, 120), 0.6)
+    draw_text(cv, 560, 27, "EVERY STORY SOURCED AND DATE-CHECKED",
+              "SANS", 10, (176, 184, 206), 0.6)
 
 
 def draw_date_block(cv):
-    y = 47
-    draw_centered(cv, 512, y, "S U N D A Y", "SANSB", 15, GOLD, 2.0)
-    draw_centered(cv, 512, y + 16, "29 NOVEMBER 2026", "SERIF", 54,
-                  CREAM)
-    draw_centered(cv, 512, y + 72,
+    y = 52
+    draw_centered(cv, 512, y, "S U N D A Y", "SANSB", 15, CRIMSON,
+                  2.0)
+    draw_centered(cv, 512, y + 16, "29 NOVEMBER 2026", "SERIF", 50,
+                  INK)
+    draw_centered(cv, 512, y + 68,
                   "Spain turns right · Beijing answers Taipei · "
                   "Russia claims a Kharkiv strike", "SERIFR", 15.5,
-                  (226, 214, 170))
-    cv.rect(D(MARGIN), D(y + 94), D(CONTENT_W), D(1.6), GOLD)
+                  NAVY)
+    cv.rect(D(MARGIN), D(y + 88), D(CONTENT_W), D(2.4), NAVY)
+    cv.rect(D(MARGIN), D(y + 91.5), D(CONTENT_W), D(1), GOLD)
 
 
 def draw_stats(cv):
-    y = 141
+    y = 146
     col_w = CONTENT_W / 6
     for i, (num, label, sub) in enumerate(STATS):
         x = MARGIN + i * col_w
         if i:
-            cv.rect(D(x), D(y + 4), D(1.2), D(38), FAINT)
-        draw_centered(cv, x + col_w / 2, y, num, "SERIF", 30,
-                      GOLD if i == 0 else CREAM)
-        draw_centered(cv, x + col_w / 2, y + 33, label, "SANSB", 10.5,
-                      CREAM)
-        draw_centered(cv, x + col_w / 2, y + 46, sub, "SANSB", 9,
+            cv.rect(D(x), D(y + 4), D(1.2), D(36), FAINT)
+        draw_centered(cv, x + col_w / 2, y, num, "SERIF", 29,
+                      CRIMSON if i == 0 else INK)
+        draw_centered(cv, x + col_w / 2, y + 32, label, "SANSB", 10.5,
+                      NAVY)
+        draw_centered(cv, x + col_w / 2, y + 45, sub, "SANSB", 9,
                       MUTED)
-    cv.rect(D(MARGIN), D(y + 58), D(CONTENT_W), D(1.6), GOLD)
+    cv.rect(D(MARGIN), D(y + 56), D(CONTENT_W), D(1.6), NAVY)
 
 
 def draw_region_bar(cv):
-    y = 201
-    cv.rect(D(MARGIN), D(y), D(CONTENT_W), D(21), (8, 10, 18))
+    y = 204
+    cv.rect(D(MARGIN), D(y), D(CONTENT_W), D(21), PANEL2)
     total = sum(c for _, c in REGION_ORDER)
     base = 76
     extra = (CONTENT_W - base * len(REGION_ORDER)) / total
@@ -564,22 +568,22 @@ def draw_region_bar(cv):
         w = base + extra * count
         cv.rect(D(x), D(y), D(w), D(3.5), REGION_COLOR[name])
         draw_centered(cv, x + w / 2, y + 6, "%s %d" % (name, count),
-                      "SANSB", 10, CREAM)
+                      "SANSB", 10, INK)
         x += w
 
 
 def draw_timeline(cv):
-    y = 224
+    y = 227
     cv.rect(D(MARGIN), D(y), D(CONTENT_W), D(19), PANEL2)
     draw_text(cv, MARGIN + 8, y + 4, "SUNDAY IN UTC", "SANSB", 11,
-              GOLD, 0.8)
+              CRIMSON, 0.8)
     items = [("08:00", "Spain polls open"),
              ("15:47", "Cygnus liftoff"),
              ("16:00", "Qatar GP lights out"),
              ("19:00", "Spain polls close")]
     x = MARGIN + 140
     for t, label in items:
-        x = draw_text(cv, x, y + 4, t, "SANSB", 11.5, CREAM) + 6
+        x = draw_text(cv, x, y + 4, t, "SANSB", 11.5, INK) + 6
         x = draw_text(cv, x, y + 4, label, "SANS", 11.5, BODY) + 18
         cv.circle(D(x - 9), D(y + 9.5), D(2), GOLD)
 
@@ -587,49 +591,77 @@ def draw_timeline(cv):
 def stat_tag(cv, x, y, text, size=9.5):
     """Key-number label at an image's bottom-left corner."""
     w = text_width(text, "SANSB", size) + 12
-    cv.rect(D(x), D(y), D(w), D(size + 6.5), (8, 10, 18))
-    draw_text(cv, x + 6, y + 3, text, "SANSB", size, GOLD)
+    cv.rect(D(x), D(y), D(w), D(size + 6.5), NAVY)
+    draw_text(cv, x + 6, y + 3, text, "SANSB", size, (250, 240, 200))
+
+
+def draw_lead(cv, story, x, y, w, h):
+    """Spain: full-width lead, chamber image + stacked seat bar."""
+    n, _, region, field, head, summ, src, status, scene, _, _ = story
+    card_shell(cv, x, y, w, h)
+    cv.rect(D(x), D(y), D(w), D(4), REGION_COLOR[region])
+    img_w, img_h = 516, 88
+    SCENES[scene](cv, D(x + 2), D(y + 4), D(img_w), D(img_h))
+    cv.frame(D(x + 2), D(y + 4), D(img_w), D(img_h), FRAME, D(1.2))
+    num_badge(cv, x + 9, y + 11, n, r=14)
+    # stacked seat bar under the image
+    bx, by = x + 2, y + 4 + img_h + 6
+    segs = [(132, "PP 132", (52, 96, 196)),
+            (116, "PSOE 116", (196, 52, 64)),
+            (52, "VOX 52", (52, 150, 84)),
+            (50, "OTHERS 50", (140, 140, 150))]
+    sx = bx
+    for seats, lab, col in segs:
+        sw = img_w * seats / 350
+        cv.rect(D(sx), D(by), D(sw), D(11), col)
+        draw_text(cv, sx + 4, by + 12.5, lab, "SANSB", 9.5, INK)
+        sx += sw
+    mx = bx + img_w * 176 / 350
+    cv.rect(D(mx - 1), D(by - 4), D(2), D(19), GOLD)
+    draw_text(cv, mx + 5, by + 12.5, "176 = MAJORITY", "SANSB", 9.5,
+              (140, 104, 28))
+    # text column right
+    tx = x + img_w + 16
+    tw = w - img_w - 28
+    ty = y + 12
+    draw_text(cv, tx, ty, "%s · %s" % (region, field), "SANSB", 11.5,
+              REGION_COLOR[region], 0.8)
+    ty += 17
+    ty = draw_wrapped(cv, tx, ty, DISPLAY_HEAD[n], "SERIF", 26, INK,
+                      tw, 26.5, max_lines=2)
+    ty += 3
+    ty = draw_wrapped(cv, tx, ty, summ, "SANS", 12.5, BODY, tw, 15,
+                      max_lines=2)
+    ty += 5
+    wx = draw_text(cv, tx, ty, "WHY: ", "SANSB", 11, CRIMSON)
+    draw_text(cv, wx, ty, WHY[n], "SERIFR", 12.5, INK)
+    fy = y + h - 22
+    cv.rect(D(tx), D(fy - 6), D(tw), D(1), FAINT)
+    draw_text(cv, tx, fy, src, "SANSB", 11.5, MUTED)
+    status_chip(cv, tx + tw - text_width(status, "SANSB", 11.5) - 14,
+                fy - 2, status)
 
 
 def draw_hero(cv, story, x, y, w, h):
     n, _, region, field, head, summ, src, status, scene, _, _ = story
     card_shell(cv, x, y, w, h)
     cv.rect(D(x), D(y), D(w), D(4), REGION_COLOR[region])
-    img_h = 92
+    img_h = 46
     SCENES[scene](cv, D(x + 2), D(y + 4), D(w - 4), D(img_h))
-    cv.frame(D(x + 2), D(y + 4), D(w - 4), D(img_h), (90, 100, 128),
-             D(1.2))
-    if scene == "spainchart":
-        # bar labels at bar ends (geometry mirrors scene_spainbars)
-        bx = x + 2 + (w - 4) / 8
-        bw = (w - 4) * 13 / 16
-        labels = [(132, "PP 132", (140, 190, 255)),
-                  (116, "PSOE 116", (255, 150, 160)),
-                  (52, "VOX 52", (150, 230, 170)),
-                  (50, "OTHERS 50", (210, 216, 228))]
-        for i, (seats, lab, col) in enumerate(labels):
-            yy = y + 4 + img_h / 8 + i * (img_h / 7 + img_h / 16)
-            draw_text(cv, bx + bw * seats / 350 + 5, yy + 1, lab,
-                      "SANSB", 10, col)
-        mx = bx + bw * 176 / 350
-        draw_text(cv, mx + 5, y + 7, "176 = MAJORITY", "SANSB", 10,
-                  GOLD)
+    cv.frame(D(x + 2), D(y + 4), D(w - 4), D(img_h), FRAME, D(1.2))
     num_badge(cv, x + 9, y + 11, n, r=14)
     if n in STAT_TAG:
         stat_tag(cv, x + 8, y + 4 + img_h - 22, STAT_TAG[n])
     ty = y + img_h + 10
     draw_text(cv, x + 12, ty, "%s · %s" % (region, field), "SANSB",
               11.5, REGION_COLOR[region], 0.8)
-    ty += 17
-    ty = draw_wrapped(cv, x + 12, ty, DISPLAY_HEAD[n], "SERIF", 24,
-                      CREAM, w - 24, 26, max_lines=2)
+    ty += 14
+    ty = draw_wrapped(cv, x + 12, ty, DISPLAY_HEAD[n], "SERIF", 21,
+                      INK, w - 24, 22.5, max_lines=2)
     ty += 2
-    ty = draw_wrapped(cv, x + 12, ty, summ, "SANS", 13, BODY,
-                      w - 24, 16, max_lines=2)
-    ty += 4
-    wx = draw_text(cv, x + 12, ty, "WHY: ", "SANSB", 11, GOLD)
-    draw_text(cv, wx, ty, WHY[n], "SERIFR", 12.5, CREAM)
-    fy = y + h - 27
+    ty = draw_wrapped(cv, x + 12, ty, summ, "SANS", 12, BODY,
+                      w - 24, 14, max_lines=2)
+    fy = y + h - 24
     cv.rect(D(x + 12), D(fy - 6), D(w - 24), D(1), FAINT)
     draw_text(cv, x + 12, fy, src, "SANSB", 11.5, MUTED)
     status_chip(cv, x + w - 12 - text_width(status, "SANSB", 11.5) - 14,
@@ -640,23 +672,22 @@ def draw_main_card(cv, story, x, y, w, h):
     n, _, region, field, head, summ, src, status, scene, _, _ = story
     card_shell(cv, x, y, w, h)
     cv.rect(D(x), D(y), D(w), D(3.5), REGION_COLOR[region])
-    img_h = 38
+    img_h = 26
     SCENES[scene](cv, D(x + 2), D(y + 3.5), D(w - 4), D(img_h))
-    cv.frame(D(x + 2), D(y + 3.5), D(w - 4), D(img_h), (90, 100, 128),
-             D(1))
+    cv.frame(D(x + 2), D(y + 3.5), D(w - 4), D(img_h), FRAME, D(1))
     num_badge(cv, x + 7, y + 8, n, r=11)
     if n in STAT_TAG:
         stat_tag(cv, x + 8, y + 3.5 + img_h - 19, STAT_TAG[n], size=8)
-    ty = y + img_h + 9
+    ty = y + img_h + 7.5
     draw_text(cv, x + 10, ty, "%s · %s" % (region, field), "SANSB",
               9.5, REGION_COLOR[region], 0.4)
-    ty += 13
-    ty = draw_wrapped(cv, x + 10, ty, DISPLAY_HEAD[n], "SERIF", 15.5,
-                      CREAM, w - 20, 17, max_lines=2)
+    ty += 11
+    ty = draw_wrapped(cv, x + 10, ty, DISPLAY_HEAD[n], "SERIF", 14,
+                      INK, w - 20, 15, max_lines=2)
     ty += 2
-    ty = draw_wrapped(cv, x + 10, ty, summ, "SANS", 11, BODY,
-                      w - 20, 12, max_lines=2)
-    fy = y + h - 21
+    ty = draw_wrapped(cv, x + 10, ty, summ, "SANS", 10.5, BODY,
+                      w - 20, 10.5, max_lines=2)
+    fy = y + h - 19
     draw_text(cv, x + 10, fy + 3, src, "SANSB", 9.5, MUTED)
     status_chip(cv, x + w - 10 - text_width(status, "SANSB", 9.5) - 14,
                 fy, status, size=9.5)
@@ -664,12 +695,12 @@ def draw_main_card(cv, story, x, y, w, h):
 
 def draw_additional(cv, stories, x, y, w, h):
     cv.rect(D(x), D(y), D(w), D(h), PANEL)
-    cv.frame(D(x), D(y), D(w), D(h), (90, 100, 128), D(1.2))
-    cv.rect(D(x), D(y), D(w), D(24), (8, 10, 18))
+    cv.frame(D(x), D(y), D(w), D(h), FRAME, D(1.2))
+    cv.rect(D(x), D(y), D(w), D(24), NAVY)
     draw_text(cv, x + 12, y + 5, "ALSO ON SUNDAY", "SANSB", 14.5,
               CREAM, 1.0)
     draw_text(cv, x + w - 132, y + 6, "18 MORE STORIES", "SANSB", 11,
-              GOLD)
+              (240, 210, 120))
     cols, rows = 2, 9
     col_w = (w - 20) / cols
     row_h = (h - 30) / rows
@@ -678,14 +709,18 @@ def draw_additional(cv, stories, x, y, w, h):
         c, r = divmod(i, rows)
         cx0 = x + 10 + c * col_w
         cy0 = y + 27 + r * row_h
-        cv.rect(D(cx0), D(cy0 + 4), D(5), D(5), STATUS_COLOR[status])
+        THUMBS[n](cv, D(cx0), D(cy0 + 1), D(24), D(11))
+        cv.frame(D(cx0), D(cy0 + 1), D(24), D(11), FRAME, D(0.7))
+        cv.rect(D(cx0 + 27), D(cy0 + 4), D(5), D(5),
+                STATUS_COLOR[status])
         num_s = str(n)
-        draw_text(cv, cx0 + 9, cy0 + 1, num_s, "SANSB", 11, GOLD)
-        hx = cx0 + 9 + text_width(num_s, "SANSB", 11) + 6
-        draw_text(cv, hx, cy0 + 1, LIST_HEAD[n], "SANSB", 11, CREAM)
-        sw = text_width(LIST_SRC[n], "SANS", 9.5)
+        draw_text(cv, cx0 + 35, cy0 + 1, num_s, "SANSB", 10.5,
+                  CRIMSON)
+        hx = cx0 + 35 + text_width(num_s, "SANSB", 10.5) + 5
+        draw_text(cv, hx, cy0 + 1.5, LIST_HEAD[n], "SANSB", 10, INK)
+        sw = text_width(LIST_SRC[n], "SANS", 9)
         draw_text(cv, cx0 + col_w - 8 - sw, cy0 + 2.5, LIST_SRC[n],
-                  "SANS", 9.5, MUTED)
+                  "SANS", 9, MUTED)
         if r < rows - 1:
             cv.rect(D(cx0), D(cy0 + row_h - 1.5), D(col_w - 10),
                     D(0.7), FAINT)
@@ -693,37 +728,41 @@ def draw_additional(cv, stories, x, y, w, h):
 
 def draw_map_panel(cv, stories, x, y, w, h):
     cv.rect(D(x), D(y), D(w), D(h), PANEL)
-    cv.frame(D(x), D(y), D(w), D(h), (90, 100, 128), D(1.2))
-    cv.rect(D(x), D(y), D(w), D(24), (8, 10, 18))
+    cv.frame(D(x), D(y), D(w), D(h), FRAME, D(1.2))
+    cv.rect(D(x), D(y), D(w), D(24), NAVY)
     draw_text(cv, x + 12, y + 5, "WHERE IT HAPPENED", "SANSB", 14.5,
               CREAM, 1.0)
-    draw_text(cv, x + w - 78, y + 6, "29 PINS", "SANSB", 11.5, GOLD)
+    draw_text(cv, x + w - 78, y + 6, "29 PINS", "SANSB", 11.5,
+              (240, 210, 120))
     mx, my = x + 8, y + 32
     mw, mh = w - 16, h - 40
-    cv.vgrad(D(mx), D(my), D(mw), D(mh), (22, 44, 78), (16, 32, 58))
+    cv.vgrad(D(mx), D(my), D(mw), D(mh), (172, 204, 230),
+             (148, 184, 216))
     pins = [(s[0], s[9], s[10]) for s in stories]
     draw_world_map(cv, D(mx), D(my), D(mw), D(mh), pins)
-    cv.frame(D(mx), D(my), D(mw), D(mh), (90, 100, 128), D(1))
+    cv.frame(D(mx), D(my), D(mw), D(mh), FRAME, D(1))
 
 
 def draw_footer(cv):
     y = 984
-    cv.rect(0, D(y), CW, D(40), (8, 10, 18))
+    cv.rect(0, D(y), CW, D(40), NAVY)
     cv.rect(0, D(y), CW, D(3), GOLD)
     lx = MARGIN
-    draw_text(cv, lx, y + 7, "VERIFICATION", "SANSB", 10.5, GOLD, 0.8)
+    draw_text(cv, lx, y + 7, "VERIFICATION", "SANSB", 10.5,
+              (240, 210, 120), 0.8)
     lx += text_width("VERIFICATION", "SANSB", 10.5) + 14
     for status, meaning in (("CONFIRMED", "event verified"),
                             ("OFFICIAL", "official statement"),
                             ("REPORTED", "credible reporting"),
                             ("CLAIM", "attributed, unverified")):
         w = status_chip(cv, lx, y + 5, status, size=9.5)
-        draw_text(cv, lx + w + 5, y + 7, meaning, "SANS", 10, BODY)
+        draw_text(cv, lx + w + 5, y + 7, meaning, "SANS", 10,
+                  (210, 216, 232))
         lx += w + 5 + text_width(meaning, "SANS", 10) + 14
     draw_text(cv, MARGIN, y + 25,
               "DATE CHECK — IN: all 29 dated Sun 29 Nov 2026 · "
               "LEFT OUT: Saturday items (Kunar, Myanmar, Niger)",
-              "SANS", 10, MUTED)
+              "SANS", 10, (176, 184, 206))
     src = "SOURCES: REUTERS · AP · AFP · EFE · ANTARA · NASA"
     draw_text(cv, 1024 - MARGIN - text_width(src, "SANSB", 10), y + 25,
               src, "SANSB", 10, CREAM)
@@ -744,20 +783,22 @@ def main():
     assert len(heroes) == 3 and len(mains) == 8 and len(adds) == 18
     assert [s[0] for s in STORIES] == list(range(1, 30))
 
-    hero_y, hero_h = 249, 256
-    hero_w = (CONTENT_W - 2 * GAP) / 3
-    for i, s in enumerate(heroes):
+    draw_lead(cv, heroes[0], MARGIN, 250, CONTENT_W, 150)
+
+    hero_y, hero_h = 406, 162
+    hero_w = (CONTENT_W - GAP) / 2
+    for i, s in enumerate(heroes[1:]):
         draw_hero(cv, s, MARGIN + i * (hero_w + GAP), hero_y, hero_w,
                   hero_h)
 
-    main_y, main_h = 511, 144
+    main_y, main_h = 574, 118
     main_w = (CONTENT_W - 3 * GAP) / 4
     for i, s in enumerate(mains):
         r, c = divmod(i, 4)
         draw_main_card(cv, s, MARGIN + c * (main_w + GAP),
                        main_y + r * (main_h + 8), main_w, main_h)
 
-    bot_y, bot_h = 813, 171
+    bot_y, bot_h = 824, 160
     draw_additional(cv, adds, MARGIN, bot_y, 632, bot_h)
     draw_map_panel(cv, STORIES, MARGIN + 640, bot_y,
                    CONTENT_W - 640, bot_h)
