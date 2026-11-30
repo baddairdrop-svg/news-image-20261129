@@ -488,9 +488,15 @@ def build():
     iw = W - 2 * m
     gap = 10
 
-    heroes = [s for s in STORIES if s[1] == 1]
-    mains = [s for s in STORIES if s[1] == 2]
-    extras = [s for s in STORIES if s[1] == 3]
+    # display order: ascending story number within each tier, so
+    # the page reads 1-19 in order section by section; every card
+    # number matches its map pin exactly
+    heroes = sorted((s for s in STORIES if s[1] == 1),
+                    key=lambda s: s[0])
+    mains = sorted((s for s in STORIES if s[1] == 2),
+                   key=lambda s: s[0])
+    extras = sorted((s for s in STORIES if s[1] == 3),
+                    key=lambda s: s[0])
     regions = {s[2] for s in STORIES}
     fields = {s[3] for s in STORIES}
     pictured = sum(1 for s in STORIES if s[9])
