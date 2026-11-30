@@ -9,7 +9,10 @@ procedural drawings in scenes_final.py. 29 verified stories,
 import base64
 import os
 import struct
+import sys
 import zlib
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import glyphs
 from scenes_final import SCENES, draw_world_map
