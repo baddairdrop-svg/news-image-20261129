@@ -11,13 +11,13 @@ entered by **@badd-airdrop2**.
 
 ## The image
 
-"THE WORLD IN ONE DAY": a 1024x576 (landscape 16:9) newspaper
-front page with a masthead, a big centered date, the day's main
-headline, a regional bar, a six-number statistics row, three
-hero cards and eight main cards — each with its own drawn scene
-of the actual event — a world map with 19 numbered pins, an
-eight-story additional-news list, and a verification legend
-(OFFICIAL / CONFIRMED / REPORTED / CLAIM / DISPUTED).
+"THE WORLD IN ONE DAY": a 1024x1024 newspaper front page with a
+masthead, a big centered date, a one-line summary of the day, a
+UTC timeline strip, a regional bar, a six-number statistics row,
+three hero cards and eight main cards — each with its own drawn
+scene of the actual event — an eight-story ALSO list, a world
+map with 19 numbered pins, a verification legend (OFFICIAL /
+CONFIRMED / REPORTED / CLAIM / DISPUTED) and a DATE CHECK box.
 
 19 dated stories · 10 regions · 8 fields · 11 illustrations.
 Every story happened or was first reported on Sunday
