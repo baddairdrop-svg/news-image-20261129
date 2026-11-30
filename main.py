@@ -1,6 +1,6 @@
-"""THE WORLD IN ONE DAY — Sunday 29 November 2026 (landscape 16:9).
+"""THE WORLD IN ONE DAY — Sunday 29 November 2026 (square).
 
-Draws one 1024x576 newspaper front page summing up the world's
+Draws one 1024x1024 newspaper front page summing up the world's
 news of Sunday 29 November 2026, for the make.fun bounty
 news-image-20261129, entered by @badd-airdrop2.
 
@@ -26,7 +26,7 @@ import glyphs
 from stories import REGION_ORDER, STATS, STORIES
 
 SS = 2                      # supersample factor
-OUT_W, OUT_H = 1024, 576    # landscape 16:9, within the 1024 cap
+OUT_W, OUT_H = 1024, 1024   # square, like the 28 Nov winners
 W, H = OUT_W * SS, OUT_H * SS
 
 # ---- palette: warm newsprint, ink navy, editorial red -------------
@@ -775,25 +775,25 @@ def hero_card(cv, x, y, w, h, story):
     # region colour bar on the left edge
     cv.rect(x + 2, y + 2, 6, h - 4, REGION_COLORS.get(region, NAVY))
     # scene panel across the top, taller than main cards
-    sh = 132
+    sh = 176
     SCENES[scene](cv, x + 8, y + 2, w - 10, sh)
-    num_badge(cv, x + 28, y + 24, n, size=17)
-    tx = x + 16
-    tw = w - 27
-    ty = y + sh + 12
-    draw_text(cv, tx, ty, kicker, "SANSB", 12, RED)
-    tag_chip(cv, x + w - 11 - int(text_width(tag, "SANSB", 11)) - 12,
-             ty - 2, tag, size=11)
-    ty += 21
-    ty = draw_wrapped(cv, tx, ty, head, "SERIF", 26, INK, tw,
-                      29, max_lines=2)
-    ty += 1
+    num_badge(cv, x + 30, y + 26, n, size=19)
+    tx = x + 18
+    tw = w - 29
+    ty = y + sh + 13
+    draw_text(cv, tx, ty, kicker, "SANSB", 13, RED)
+    tag_chip(cv, x + w - 11 - int(text_width(tag, "SANSB", 12)) - 12,
+             ty - 2, tag, size=12)
+    ty += 23
+    ty = draw_wrapped(cv, tx, ty, head, "SERIF", 30, INK, tw,
+                      33, max_lines=2)
+    ty += 2
     draw_text(cv, tx, ty, "%s · %s" % (region, field.upper()),
-              "SANSB", 10, MUTED)
-    ty += 15
-    draw_wrapped(cv, tx, ty, body, "SERIFR", 14.5, INK2, tw,
-                 17.5, max_lines=5)
-    draw_text(cv, tx, y + h - 18, source, "SANS", 11, MUTED)
+              "SANSB", 11, MUTED)
+    ty += 17
+    draw_wrapped(cv, tx, ty, body, "SERIFR", 15.5, INK2, tw,
+                 19, max_lines=6)
+    draw_text(cv, tx, y + h - 20, source, "SANS", 11.5, MUTED)
 
 
 def main_card(cv, x, y, w, h, story):
@@ -801,25 +801,44 @@ def main_card(cv, x, y, w, h, story):
      scene, lon, lat) = story
     card_frame(cv, x, y, w, h)
     cv.rect(x + 2, y + 2, 5, h - 4, REGION_COLORS.get(region, NAVY))
-    sh = 72
+    sh = 108
     SCENES[scene](cv, x + 7, y + 2, w - 9, sh)
-    num_badge(cv, x + 24, y + 20, n, size=15)
-    tx = x + 14
-    tw = w - 23
-    ty = y + sh + 9
-    draw_text(cv, tx, ty, kicker, "SANSB", 10.5, RED)
+    num_badge(cv, x + 26, y + 22, n, size=17)
+    tx = x + 15
+    tw = w - 24
+    ty = y + sh + 10
+    draw_text(cv, tx, ty, kicker, "SANSB", 11, RED)
     tag_chip(cv, x + w - 9 - int(text_width(tag, "SANSB", 10)) - 12,
              ty - 2, tag, size=10)
-    ty += 18
-    ty = draw_wrapped(cv, tx, ty, head, "SERIF", 19, INK, tw,
-                      21, max_lines=2)
+    ty += 19
+    ty = draw_wrapped(cv, tx, ty, head, "SERIF", 21, INK, tw,
+                      23, max_lines=2)
     ty += 1
     draw_text(cv, tx, ty, "%s · %s" % (region, field.upper()),
-              "SANSB", 9.5, MUTED)
-    ty += 14
-    draw_wrapped(cv, tx, ty, body, "SERIFR", 12.5, INK2, tw,
-                 15, max_lines=4)
-    draw_text(cv, tx, y + h - 15, source, "SANS", 10, MUTED)
+              "SANSB", 10, MUTED)
+    ty += 15
+    draw_wrapped(cv, tx, ty, body, "SERIFR", 13.5, INK2, tw,
+                 16, max_lines=5)
+    draw_text(cv, tx, y + h - 16, source, "SANS", 10.5, MUTED)
+
+
+
+TIMELINE = [
+    ("08:00", "Spain polls open"),
+    ("12:35", "Prabowo at Golkar, Bogor"),
+    ("15:47", "Cygnus XL liftoff"),
+    ("16:00", "Qatar GP lights out"),
+    ("19:00", "Spain polls close"),
+]
+
+DATE_CHECK = (
+    "Every story above happened or was first reported on Sunday "
+    "29 November 2026. Left out as other days' news: Kunar school "
+    "blast (Sat 28), Kamchatka M6.7 (28 Nov 13:15 UTC), Taiwan's "
+    "vote itself (Sat 28 — Beijing's reply is 29 Nov), Myanmar "
+    "strikes (26 + 28 Nov), Palmeiras final (Sat 28), Norse "
+    "bankruptcy (Fri 27), Cairo tanker fire (25 Nov)."
+)
 
 
 def build():
@@ -836,29 +855,37 @@ def build():
     pictured = sum(1 for s in STORIES if s[9])
 
     # ---- masthead ----
-    y = 12
-    draw_text(cv, m, y, "THE WORLD IN ONE DAY", "SANSB", 14, INK)
-    right = ("%d STORIES · %d REGIONS · %d FIELDS · %d ILLUSTRATIONS"
+    y = 14
+    draw_text(cv, m, y, "THE WORLD IN ONE DAY", "SANSB", 15, INK)
+    right = ("%d STORIES · %d REGIONS · %d FIELDS · %d DRAWN SCENES · "
+             "ALL HAPPENED OR FIRST REPORTED ON SUN 29 NOV 2026"
              % (len(STORIES), len(regions), len(fields), pictured))
     rw = text_width(right, "SANSB", 11)
     draw_text(cv, m + iw - int(rw), y + 2, right, "SANSB", 11, INK)
-    y += 20
-    cv.rect(m, y, iw, 3, INK)
-    y += 6
-    date_s = "Sunday 29 November 2026"
-    ds = fit_size(date_s, "SERIF", 52, iw)
-    draw_centered(cv, W // 2, y, date_s, "SERIF", ds, INK)
-    y += ds + 6
-    head = "SPAIN TURNS RIGHT AFTER EIGHT YEARS"
-    hs = fit_size(head, "SERIF", 30, iw)
-    draw_centered(cv, W // 2, y, head, "SERIF", hs, RED)
-    y += hs + 4
-    sub = ("Conservatives win as Sanchez concedes — and Beijing says "
-           "\"reunification cannot be stopped\"")
-    draw_centered(cv, W // 2, y, sub, "SERIFR", 15, INK2)
     y += 22
+    cv.rect(m, y, iw, 3, INK)
+    y += 8
+    date_s = "Sunday 29 November 2026"
+    ds = fit_size(date_s, "SERIF", 68, iw)
+    draw_centered(cv, W // 2, y, date_s, "SERIF", ds, INK)
+    y += ds + 8
+    sub = ("Spain turns right after eight years · Beijing answers "
+           "Taiwan's vote · Russia claims a Kharkiv factory strike")
+    draw_centered(cv, W // 2, y, sub, "SERIFR", 17, RED)
+    y += 26
     cv.rect(m, y, iw, 2, INK)
-    y += 7
+    y += 8
+
+    # ---- UTC timeline strip ----
+    cv.rect(m, y, iw, 30, NAVY)
+    draw_text(cv, m + 10, y + 7, "SUNDAY IN UTC", "SANSB", 13, WHITE)
+    tx = m + 150
+    for t, label in TIMELINE:
+        draw_text(cv, tx, y + 8, t, "SANSB", 12, (250, 210, 120))
+        tx += int(text_width(t, "SANSB", 12)) + 6
+        draw_text(cv, tx, y + 8, label, "SANS", 12, WHITE)
+        tx += int(text_width(label, "SANS", 12)) + 18
+    y += 38
 
     # ---- regional bar ----
     counts = {}
@@ -867,106 +894,117 @@ def build():
     cx = m
     for name in REGION_ORDER:
         label = "%s %d" % (name, counts.get(name, 0))
-        tw = int(text_width(label, "SANSB", 11)) + 14
-        cv.rect(cx, y, tw, 20, REGION_COLORS.get(name, NAVY))
-        draw_text(cv, cx + 7, y + 4, label, "SANSB", 11, WHITE)
+        tw = int(text_width(label, "SANSB", 12)) + 16
+        cv.rect(cx, y, tw, 22, REGION_COLORS.get(name, NAVY))
+        draw_text(cv, cx + 8, y + 4, label, "SANSB", 12, WHITE)
         cx += tw + 6
-    y += 27
+    y += 30
 
     # ---- statistics row ----
     kw = iw // len(STATS)
     for i, (num, label, ctx) in enumerate(STATS):
         kx = m + i * kw
         if i:
-            cv.rect(kx - 1, y + 2, 2, 52, (200, 192, 172))
-        nw = text_width(num, "SERIF", 30)
-        draw_text(cv, kx + (kw - int(nw)) // 2, y, num, "SERIF", 30, INK)
-        lw = wrap(label, "SANSB", 10, kw - 12)
-        ly = y + 34
+            cv.rect(kx - 1, y + 2, 2, 72, (200, 192, 172))
+        nw = text_width(num, "SERIF", 40)
+        draw_text(cv, kx + (kw - int(nw)) // 2, y, num, "SERIF", 40, INK)
+        lw = wrap(label, "SANSB", 10.5, kw - 12)
+        ly = y + 44
         for ln in lw[:2]:
-            tw = text_width(ln, "SANSB", 10)
+            tw = text_width(ln, "SANSB", 10.5)
             draw_text(cv, kx + (kw - int(tw)) // 2, ly, ln, "SANSB",
-                      10, INK2)
-            ly += 12
-        cw = wrap(ctx, "SANS", 9.5, kw - 12)
+                      10.5, INK2)
+            ly += 13
+        cw = wrap(ctx, "SANS", 10, kw - 12)
         for ln in cw[:2]:
-            tw = text_width(ln, "SANS", 9.5)
-            draw_text(cv, kx + (kw - int(tw)) // 2, ly, ln, "SANS", 9.5,
+            tw = text_width(ln, "SANS", 10)
+            draw_text(cv, kx + (kw - int(tw)) // 2, ly, ln, "SANS", 10,
                       MUTED)
-            ly += 11
-    y += 66
+            ly += 12
+    y += 88
     cv.rect(m, y, iw, 2, INK)
-    y += 8
+    y += 9
 
-    # ---- body: cards left, rail right ----
-    rail_w = 640
-    main_w = iw - rail_w - gap
-    body_y = y
-
-    hw = (main_w - 2 * gap) // 3
-    hh = 330
+    # ---- heroes: 3 across ----
+    hw = (iw - 2 * gap) // 3
+    hh = 470
     for i, story in enumerate(heroes):
         hero_card(cv, m + i * (hw + gap), y, hw, hh, story)
     y += hh + gap
 
-    gw = (main_w - 3 * gap) // 4
-    gh = 252
+    # ---- main grid: 4 across x 2 rows ----
+    gw = (iw - 3 * gap) // 4
+    gh = 330
     for r in range(2):
         for c in range(4):
             main_card(cv, m + c * (gw + gap), y + r * (gh + gap), gw,
                       gh, mains[r * 4 + c])
-    y += 2 * gh + gap
+    y += 2 * gh + gap + gap
 
-    # ---- right rail: map + additional news ----
-    rx = m + main_w + gap
-    ry = body_y
-    draw_text(cv, rx, ry, "WHERE IT HAPPENED — 19 PINS", "SANSB", 12,
-              INK)
-    ry += 18
-    pins = [(s[0], s[10], s[11]) for s in STORIES]
-    map_h = 300
-    draw_map(cv, rx, ry, rail_w, map_h, pins)
-    ry += map_h + 8
-    draw_text(cv, rx, ry, "ADDITIONAL NEWS — 8 MORE DATED STORIES",
-              "SERIF", 14, INK)
-    ry += 19
-    cv.rect(rx, ry, rail_w, 2, INK)
-    ry += 7
-    for s in extras:
+    # ---- bottom: ALSO list (left) + world map (right) ----
+    draw_text(cv, m, y, "ALSO ON SUNDAY 29 NOVEMBER — 8 MORE DATED "
+              "STORIES", "SERIF", 18, INK)
+    y += 25
+    cv.rect(m, y, iw, 2, INK)
+    y += 9
+    map_w = 640
+    list_w = iw - map_w - gap
+    col_w = (list_w - gap) // 2
+    per_col = (len(extras) + 1) // 2
+    ly = y
+    for i, s in enumerate(extras):
         (n, tier, region, field, kicker, head, body, source, tag,
          scene, lon, lat) = s
-        cv.rect(rx, ry + 2, 5, 30, REGION_COLORS.get(region, NAVY))
-        draw_text(cv, rx + 10, ry, str(n), "SANSB", 14, RED)
-        tx = rx + 38
-        tw = int(text_width(tag, "SANSB", 10)) + 12
-        tag_chip(cv, rx + rail_w - tw, ry - 1, tag, size=10)
-        draw_wrapped(cv, tx, ry, head, "SERIF", 16, INK,
-                     rail_w - 38 - tw - 8, 18, max_lines=1)
-        ry += 20
+        col = i // per_col
+        row = i % per_col
+        x = m + col * (col_w + gap)
+        yy = y + row * 88
+        cv.rect(x, yy + 2, 5, 52, REGION_COLORS.get(region, NAVY))
+        draw_text(cv, x + 10, yy, str(n), "SANSB", 15, RED)
+        tx = x + 40
+        tw = int(text_width(tag, "SANSB", 9.5)) + 12
+        tag_chip(cv, x + col_w - tw, yy - 1, tag, size=9.5)
+        draw_wrapped(cv, tx, yy, head, "SERIF", 15.5, INK,
+                     col_w - 40 - tw - 8, 17, max_lines=2)
         text = "%s (%s)" % (body, source)
-        ry = draw_wrapped(cv, tx, ry, text, "SERIFR", 12.5, INK2,
-                          rail_w - 38, 15, max_lines=2)
-        ry += 8
-    draw_text(cv, rx, ry + 2, "pins on the map match the card "
-              "numbers 1-19", "SANS", 10, MUTED)
+        draw_wrapped(cv, tx, yy + 36, text, "SERIFR", 11.5, INK2,
+                     col_w - 40, 13.5, max_lines=3)
+        ly = max(ly, yy + 84)
+    mx = m + list_w + gap
+    draw_text(cv, mx, y - 2, "WHERE IT HAPPENED — 19 PINS", "SANSB",
+              13, INK)
+    pins = [(s[0], s[10], s[11]) for s in STORIES]
+    draw_map(cv, mx, y + 20, map_w, 330, pins)
+    draw_text(cv, mx, y + 354, "pins match the card numbers 1-19 · "
+              "dots mark the true locations", "SANS", 10.5, MUTED)
+    y = max(ly, y + 372) + 6
 
-    y = max(y, ry) + 4
-
-    # ---- footer: verification legend ----
+    # ---- footer: legend + date check ----
     cv.rect(m, y, iw, 2, INK)
-    y += 6
-    draw_text(cv, m, y, "VERIFICATION:", "SANSB", 10.5, INK)
-    fx = m + int(text_width("VERIFICATION: ", "SANSB", 10.5)) + 4
+    y += 7
+    draw_text(cv, m, y, "VERIFICATION:", "SANSB", 11, INK)
+    fx = m + int(text_width("VERIFICATION: ", "SANSB", 11)) + 4
     for tag in ("OFFICIAL", "CONFIRMED", "REPORTED", "CLAIM",
                 "DISPUTED"):
-        fx += tag_chip(cv, fx, y - 2, tag, size=9.5) + 6
-    note = ("All times UTC · provisional figures labelled · every "
-            "story names its source")
-    nw = text_width(note, "SANS", 10)
-    draw_text(cv, m + iw - int(nw), y, note, "SANS", 10, MUTED)
-    y += 22
+        fx += tag_chip(cv, fx, y - 2, tag, size=10) + 6
+    note = "All times UTC · provisional figures labelled"
+    nw = text_width(note, "SANS", 10.5)
+    draw_text(cv, m + iw - int(nw), y, note, "SANS", 10.5, MUTED)
+    y += 24
+    fh = 58
+    cv.rect(m, y, iw, fh, (250, 240, 235))
+    cv.rect(m, y, iw, 2, RED)
+    cv.rect(m, y + fh - 2, iw, 2, RED)
+    cv.rect(m, y, 2, fh, RED)
+    cv.rect(m + iw - 2, y, 2, fh, RED)
+    cv.rect(m, y, 96, fh, RED)
+    draw_text(cv, m + 10, y + 10, "DATE", "SANSB", 15, WHITE)
+    draw_text(cv, m + 10, y + 30, "CHECK", "SANSB", 15, WHITE)
+    draw_wrapped(cv, m + 108, y + 7, DATE_CHECK, "SANS", 11, INK2,
+                 iw - 122, 13, max_lines=4)
+    y += fh
 
-    assert y <= H - 6, "layout overflow: y=%d H=%d" % (y, H)
+    assert y <= H - 8, "layout overflow: y=%d H=%d" % (y, H)
     return cv
 
 
