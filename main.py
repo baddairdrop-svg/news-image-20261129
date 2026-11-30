@@ -1,121 +1,121 @@
-"""THE WORLD IN ONE DAY — Sunday 29 November 2026 (square).
+"""THE WORLD IN ONE DAY - Sunday 29 November 2026.
 
-Draws one 1024x1024 newspaper front page summing up the world's
-news of Sunday 29 November 2026, for the make.fun bounty
-news-image-20261129, entered by @badd-airdrop2.
-
-Content is exactly the 19 stories approved in Prompt 1 (Final
-News Research), structured by the Prompt 2 Editorial Blueprint
-REVISED: 3 hero cards, 8 main cards, 8 additional-news items,
-10 regions, 19 world-map pins. Provisional figures stay labelled
-provisional; claims stay attributed.
-
-Pure Python 3 standard library: no network, no font files, no
-clock, no randomness. Type comes from glyph bitmaps rasterised
-from DejaVu (free licence) in glyphs.py; the page is painted on
-a 2x supersampled canvas and written with a hand-written PNG
-encoder. Two runs produce identical bytes.
+Complete redesign from zero: premium international newspaper
+infographic, square 1024x1024. Pure Python 3 standard library.
+All type is set from DejaVu glyph bitmaps in glyphs.py; all
+illustrations are original procedural drawings in scenes_new.py.
+Output is byte-identical across runs.
 """
-
 import base64
 import os
 import struct
 import zlib
 
 import glyphs
-from stories import REGION_ORDER, STATS, STORIES
+from scenes_new import SCENES, THUMBS, draw_world_map
 
 SS = 2                      # supersample factor
-OUT_W, OUT_H = 1024, 1024   # square, like the 28 Nov winners
-W, H = OUT_W * SS, OUT_H * SS
+W = H = 1024
+CW = CH = W * SS
 
-# ---- palette: warm newsprint, ink navy, editorial red -------------
-PAPER = (247, 243, 233)
-PAPER2 = (240, 234, 220)
-INK = (26, 32, 44)
-INK2 = (58, 66, 82)
-MUTED = (96, 100, 108)
-RED = (178, 34, 34)
-NAVY = (24, 42, 74)
-GOLD = (176, 132, 46)
-TEAL = (22, 110, 110)
-GREEN = (46, 110, 62)
-SKY = (168, 200, 224)
-SEA = (46, 96, 140)
-SAND = (226, 204, 160)
-WHITE = (255, 255, 255)
+IVORY = (245, 239, 226)
+PAPER = (250, 246, 236)
+INK = (26, 30, 46)
+NAVY = (18, 24, 48)
+NAVY2 = (30, 40, 74)
+CRIMSON = (179, 32, 44)
+GOLD = (176, 141, 38)
+MUTED = (96, 100, 114)
+FAINT = (214, 206, 188)
+CARD = (255, 253, 247)
+GREEN = (38, 122, 74)
+AMBER = (176, 116, 18)
+BLUE = (36, 84, 150)
+PURPLE = (104, 62, 140)
 
-TAG_COLORS = {
-    "CONFIRMED": (30, 120, 60),
-    "OFFICIAL": (24, 42, 74),
-    "REPORTED": (196, 120, 24),
-    "CLAIM": (178, 34, 34),
-    "DISPUTED": (120, 60, 140),
-}
-
-REGION_COLORS = {
-    "EUROPE": (36, 84, 150), "MIDDLE EAST": (196, 120, 24),
-    "OCEANIA": (22, 110, 110), "N. AMERICA": (120, 60, 140),
-    "S. AMERICA": (196, 80, 40), "S. ASIA": (178, 34, 34),
-    "SE ASIA": (46, 110, 62), "EAST ASIA": (140, 40, 90),
-    "AFRICA": (150, 110, 30), "SPACE": (24, 42, 74),
+STATUS_COLOR = {
+    "CONFIRMED": GREEN,
+    "OFFICIAL": BLUE,
+    "REPORTED": AMBER,
+    "CLAIM": PURPLE,
 }
 
 
-# ---- canvas --------------------------------------------------------
 class Canvas:
-    def __init__(self, w, h, color):
+    def __init__(self, w, h, bg):
         self.w, self.h = w, h
-        self.px = bytearray(color * (w * h))
+        self.px = bytearray(bg * (w * h))
 
-    def set(self, x, y, color):
+    def _set(self, x, y, rgb):
         if 0 <= x < self.w and 0 <= y < self.h:
             i = (y * self.w + x) * 3
-            self.px[i:i + 3] = bytes(color)
+            self.px[i:i + 3] = bytes(rgb)
 
-    def blend(self, x, y, color, a):
-        if 0 <= x < self.w and 0 <= y < self.h:
+    def blend(self, x, y, rgb, a):
+        if 0 <= x < self.w and 0 <= y < self.h and a > 0:
             i = (y * self.w + x) * 3
-            p = self.px
-            p[i] = int(p[i] + (color[0] - p[i]) * a)
-            p[i + 1] = int(p[i + 1] + (color[1] - p[i + 1]) * a)
-            p[i + 2] = int(p[i + 2] + (color[2] - p[i + 2]) * a)
+            if a >= 255:
+                self.px[i:i + 3] = bytes(rgb)
+            else:
+                ia = 255 - a
+                self.px[i] = (rgb[0] * a + self.px[i] * ia) // 255
+                self.px[i + 1] = (rgb[1] * a + self.px[i + 1] * ia) // 255
+                self.px[i + 2] = (rgb[2] * a + self.px[i + 2] * ia) // 255
 
-    def rect(self, x, y, w, h, color):
+    def rect(self, x, y, w, h, rgb):
         x0, y0 = max(0, x), max(0, y)
         x1, y1 = min(self.w, x + w), min(self.h, y + h)
-        row = bytes(color) * max(0, x1 - x0)
+        if x1 <= x0 or y1 <= y0:
+            return
+        row = bytes(rgb) * (x1 - x0)
         for yy in range(y0, y1):
             i = (yy * self.w + x0) * 3
             self.px[i:i + len(row)] = row
 
     def vgrad(self, x, y, w, h, top, bottom):
-        for yy in range(h):
-            t = yy / max(1, h - 1)
-            c = tuple(int(top[i] + (bottom[i] - top[i]) * t)
-                      for i in range(3))
-            self.rect(x, y + yy, w, 1, c)
+        for j in range(h):
+            t = j / max(1, h - 1)
+            rgb = tuple(int(top[k] + (bottom[k] - top[k]) * t)
+                        for k in range(3))
+            self.rect(x, y + j, w, 1, rgb)
 
-    def line(self, x0, y0, x1, y1, color, thick=1):
-        steps = max(abs(x1 - x0), abs(y1 - y0), 1)
+    def hgrad(self, x, y, w, h, left, right):
+        for j in range(w):
+            t = j / max(1, w - 1)
+            rgb = tuple(int(left[k] + (right[k] - left[k]) * t)
+                        for k in range(3))
+            self.rect(x + j, y, 1, h, rgb)
+
+    def line(self, x0, y0, x1, y1, rgb, thick=1):
+        dx, dy = x1 - x0, y1 - y0
+        steps = max(abs(dx), abs(dy), 1)
         for s in range(steps + 1):
-            x = int(x0 + (x1 - x0) * s / steps)
-            y = int(y0 + (y1 - y0) * s / steps)
-            self.rect(x - thick // 2, y - thick // 2, thick, thick, color)
+            x = x0 + dx * s // steps
+            y = y0 + dy * s // steps
+            for oy in range(thick):
+                for ox in range(thick):
+                    self._set(x + ox, y + oy, rgb)
 
-    def circle(self, cx, cy, r, color):
+    def circle(self, cx, cy, r, rgb, alpha=255):
         for yy in range(cy - r, cy + r + 1):
-            dy = yy - cy
-            dx = int((r * r - dy * dy) ** 0.5) if abs(dy) <= r else 0
-            self.rect(cx - dx, yy, dx * 2 + 1, 1, color)
+            d = r * r - (yy - cy) ** 2
+            if d < 0:
+                continue
+            half = int(d ** 0.5)
+            for xx in range(cx - half, cx + half + 1):
+                self.blend(xx, yy, rgb, alpha)
 
-    def ellipse(self, cx, cy, rx, ry, color):
+    def ellipse(self, cx, cy, rx, ry, rgb, alpha=255):
         for yy in range(cy - ry, cy + ry + 1):
             t = (yy - cy) / max(1, ry)
-            dx = int(rx * (1 - t * t) ** 0.5) if abs(t) <= 1 else 0
-            self.rect(cx - dx, yy, dx * 2 + 1, 1, color)
+            d = 1 - t * t
+            if d < 0:
+                continue
+            half = int(rx * d ** 0.5)
+            for xx in range(cx - half, cx + half + 1):
+                self.blend(xx, yy, rgb, alpha)
 
-    def poly(self, pts, color):
+    def poly(self, pts, rgb, alpha=255):
         ys = [p[1] for p in pts]
         for yy in range(min(ys), max(ys) + 1):
             xs = []
@@ -126,125 +126,122 @@ class Canvas:
                 if y0 == y1:
                     continue
                 if min(y0, y1) <= yy < max(y0, y1):
-                    xs.append(int(x0 + (x1 - x0) * (yy - y0) / (y1 - y0)))
+                    xs.append(x0 + (yy - y0) * (x1 - x0) // (y1 - y0))
             xs.sort()
             for i in range(0, len(xs) - 1, 2):
-                self.rect(xs[i], yy, xs[i + 1] - xs[i] + 1, 1, color)
+                for xx in range(xs[i], xs[i + 1] + 1):
+                    self.blend(xx, yy, rgb, alpha)
+
+    def frame(self, x, y, w, h, rgb, thick=2):
+        self.rect(x, y, w, thick, rgb)
+        self.rect(x, y + h - thick, w, thick, rgb)
+        self.rect(x, y, thick, h, rgb)
+        self.rect(x + w - thick, y, thick, h, rgb)
+
+    def downsample(self):
+        out = Canvas(W, H, IVORY)
+        src = self.px
+        for y in range(H):
+            for x in range(W):
+                r = g = b = 0
+                for dy in range(SS):
+                    base = ((y * SS + dy) * self.w + x * SS) * 3
+                    for dx in range(SS):
+                        i = base + dx * 3
+                        r += src[i]
+                        g += src[i + 1]
+                        b += src[i + 2]
+                n = SS * SS
+                o = (y * W + x) * 3
+                out.px[o] = r // n
+                out.px[o + 1] = g // n
+                out.px[o + 2] = b // n
+        return out
 
 
-# ---- PNG writer ----------------------------------------------------
-def write_png(path, cv, out_w, out_h):
-    """Box-downscale the supersampled canvas and write a PNG."""
-    f = cv.w // out_w
+def write_png(canvas, path):
     raw = bytearray()
-    src = cv.px
-    for y in range(out_h):
+    stride = canvas.w * 3
+    for y in range(canvas.h):
         raw.append(0)
-        for x in range(out_w):
-            r = g = b = 0
-            for dy in range(f):
-                base = ((y * f + dy) * cv.w + x * f) * 3
-                for dx in range(f):
-                    i = base + dx * 3
-                    r += src[i]
-                    g += src[i + 1]
-                    b += src[i + 2]
-            n = f * f
-            raw += bytes((r // n, g // n, b // n))
+        raw += canvas.px[y * stride:(y + 1) * stride]
 
-    def chunk(kind, data):
-        c = struct.pack(">I", len(data)) + kind + data
-        return c + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    def chunk(tag, data):
+        c = struct.pack(">I", len(data)) + tag + data
+        c += struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        return c
 
-    png = b"\x89PNG\r\n\x1a\n"
-    png += chunk(b"IHDR", struct.pack(">IIBBBBB", out_w, out_h, 8, 2,
-                                      0, 0, 0))
-    png += chunk(b"IDAT", zlib.compress(bytes(raw), 9))
-    png += chunk(b"IEND", b"")
+    ihdr = struct.pack(">IIBBBBB", canvas.w, canvas.h, 8, 2, 0, 0, 0)
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
+           + chunk(b"IDAT", zlib.compress(bytes(raw), 9))
+           + chunk(b"IEND", b""))
     with open(path, "wb") as fh:
         fh.write(png)
     return len(png)
 
 
-# ---- type engine ---------------------------------------------------
-_faces = {}
+# ---------------- text engine (DejaVu glyph bitmaps) ----------------
+
+_EM = {"SERIF": 96, "SERIFR": 96, "SANS": 48, "SANSB": 48}
+_cache = {}
 
 
-def face(name):
-    if name not in _faces:
-        asc, desc, table = getattr(glyphs, name)
-        decoded = {}
-        for ch, (adv, ix, iy, w, h, code) in table.items():
-            alpha = []
-            if code:
-                packed = zlib.decompress(base64.b85decode(code))
-                for byte in packed:
-                    alpha.append(byte >> 4)
-                    alpha.append(byte & 15)
-            decoded[ch] = (adv, ix, iy, w, h, alpha)
-        em = 96 if name.startswith("SERIF") else 48
-        _faces[name] = (asc, desc, em, decoded)
-    return _faces[name]
+def _glyph(face_name, ch):
+    key = (face_name, ch)
+    if key in _cache:
+        return _cache[key]
+    face = getattr(glyphs, face_name)
+    g = face[2].get(ch) or face[2].get("?")
+    adv, ix, iy, w, h, code = g
+    alpha = []
+    if code and w and h:
+        packed = zlib.decompress(base64.b85decode(code.encode("ascii")))
+        for i in range(w * h):
+            byte = packed[i // 2]
+            alpha.append((byte >> 4) * 17 if i % 2 == 0
+                         else (byte & 15) * 17)
+    out = (adv, ix, iy, w, h, alpha)
+    _cache[key] = out
+    return out
 
 
-def text_width(s, name, size):
-    asc, desc, em, table = face(name)
-    total = 0
-    for ch in s:
-        g = table.get(ch) or table["?"]
-        total += g[0]
-    return total * size / em
+def text_width(s, face_name, size):
+    scale = size / _EM[face_name]
+    return sum(_glyph(face_name, ch)[0] for ch in s) * scale
 
 
-def draw_text(cv, x, y, s, name, size, color, tracking=0):
-    """Draw text with its ascender line at y; returns end x.
+def draw_text(cv, x, y, s, face_name, size, rgb, tracking=0.0):
+    """Draw text with top-left at (x, y) in design coords (1024-space).
 
-    Glyph alpha is bilinear-sampled so strokes stay intact and
-    smooth at small sizes instead of breaking up.
+    y is the ascender line. Returns the x just past the text.
     """
-    asc, desc, em, table = face(name)
-    scale = size / em
-    pen = float(x)
+    scale = size * SS / _EM[face_name]
+    pen = x * SS
+    top = y * SS
     for ch in s:
-        g = table.get(ch) or table["?"]
-        adv, ix, iy, w, h, alpha = g
+        adv, ix, iy, w, h, alpha = _glyph(face_name, ch)
         if w and h:
-            gx = pen + ix * scale
-            gy = y + iy * scale
-            gw, gh = max(1, int(w * scale)), max(1, int(h * scale))
-            for yy in range(gh):
-                fy = (yy + 0.5) / scale - 0.5
-                y0 = int(fy)
-                ty = fy - y0
-                for xx in range(gw):
-                    fx = (xx + 0.5) / scale - 0.5
-                    x0 = int(fx)
-                    tx = fx - x0
-                    a = 0.0
-                    for ddy in (0, 1):
-                        sy = y0 + ddy
-                        if 0 <= sy < h:
-                            wy = (1 - ty) if ddy == 0 else ty
-                            row = sy * w
-                            for ddx in (0, 1):
-                                sx = x0 + ddx
-                                if 0 <= sx < w:
-                                    wx = (1 - tx) if ddx == 0 else tx
-                                    a += alpha[row + sx] * wx * wy
-                    a /= 15.0
-                    if a > 0.02:
-                        cv.blend(int(gx + xx), int(gy + yy), color,
-                                 min(1.0, a))
-        pen += adv * scale + tracking
-    return pen
+            gx = int(pen + ix * scale)
+            gy = int(top + iy * scale)
+            gw = max(1, int(w * scale))
+            gh = max(1, int(h * scale))
+            for j in range(gh):
+                sy = min(h - 1, int(j / scale))
+                for i in range(gw):
+                    sx = min(w - 1, int(i / scale))
+                    a = alpha[sy * w + sx]
+                    if a:
+                        cv.blend(gx + i, gy + j, rgb, a)
+        pen += adv * scale + tracking * SS
+    return pen / SS
 
 
-def wrap(s, name, size, max_w):
+def wrap(s, face_name, size, max_w):
     words = s.split()
     lines, cur = [], ""
     for word in words:
         trial = word if not cur else cur + " " + word
-        if text_width(trial, name, size) <= max_w or not cur:
+        if text_width(trial, face_name, size) <= max_w or not cur:
             cur = trial
         else:
             lines.append(cur)
@@ -254,415 +251,360 @@ def wrap(s, name, size, max_w):
     return lines
 
 
-def draw_wrapped(cv, x, y, s, name, size, color, max_w, leading,
-                 max_lines=99):
-    lines = wrap(s, name, size, max_w)[:max_lines]
-    for ln in lines:
-        draw_text(cv, x, y, ln, name, size, color)
-        y += leading
-    return y
+def draw_wrapped(cv, x, y, s, face_name, size, rgb, max_w, leading,
+                 max_lines=None, align="left"):
+    lines = wrap(s, face_name, size, max_w)
+    if max_lines:
+        lines = lines[:max_lines]
+    for i, ln in enumerate(lines):
+        lx = x
+        if align == "center":
+            lx = x + (max_w - text_width(ln, face_name, size)) / 2
+        draw_text(cv, lx, y + i * leading, ln, face_name, size, rgb)
+    return y + len(lines) * leading
 
 
-def fit_size(s, name, size, max_w):
-    while size > 8 and text_width(s, name, size) > max_w:
-        size -= 1
-    return size
+def draw_centered(cv, cx, y, s, face_name, size, rgb, tracking=0.0):
+    w = text_width(s, face_name, size) + tracking * max(0, len(s) - 1)
+    draw_text(cv, cx - w / 2, y, s, face_name, size, rgb, tracking)
 
 
-def draw_centered(cv, cx, y, s, name, size, color):
-    tw = text_width(s, name, size)
-    draw_text(cv, cx - int(tw) // 2, y, s, name, size, color)
-    return tw
-
-
-# ---- scene helpers -------------------------------------------------
-def _sky(cv, x, y, w, h, top, bottom):
-    cv.vgrad(x, y, w, h, top, bottom)
-
-
-def _sun(cv, cx, cy, r, color=(250, 214, 120)):
-    for rr, a in ((r * 2, 0.18), (int(r * 1.4), 0.3)):
-        for yy in range(cy - rr, cy + rr + 1):
-            dy = yy - cy
-            if abs(dy) > rr:
-                continue
-            dx = int((rr * rr - dy * dy) ** 0.5)
-            for xx in range(cx - dx, cx + dx + 1, 3):
-                cv.blend(xx, yy, color, a)
-    cv.circle(cx, cy, r, color)
-
-
-def _cloud(cv, cx, cy, s, color=(245, 246, 248)):
-    cv.ellipse(cx, cy, s, s // 3, color)
-    cv.ellipse(cx - s // 2, cy + s // 8, s * 2 // 3, s // 4, color)
-    cv.ellipse(cx + s // 2, cy + s // 8, s * 2 // 3, s // 4, color)
-
-
-def _building(cv, x, y, w, h, color, roof=(120, 70, 50)):
-    cv.rect(x, y, w, h, color)
-    cv.poly([(x - 2, y), (x + w // 2, y - h // 3), (x + w + 2, y)], roof)
-
-
-def _person(cv, cx, cy, s, color):
-    cv.circle(cx, cy - s, max(2, s // 3), (232, 190, 150))
-    cv.rect(cx - s // 3, cy - s * 2 // 3, s * 2 // 3, s, color)
-    cv.rect(cx - s // 3, cy + s // 3, s // 4, s * 2 // 3, INK2)
-    cv.rect(cx + s // 8, cy + s // 3, s // 4, s * 2 // 3, INK2)
-
-
-from scenes import SCENES, THUMBS  # new detailed scene set
-
-
-# simplified continent polygons (fractions of map box)
-CONTINENTS = [
-    [(0.03, 0.24), (0.07, 0.16), (0.13, 0.12), (0.20, 0.13),
-     (0.26, 0.17), (0.28, 0.24), (0.25, 0.31), (0.27, 0.36),
-     (0.22, 0.40), (0.18, 0.44), (0.14, 0.41), (0.10, 0.36),
-     (0.06, 0.32), (0.04, 0.28)],                                    # N America
-    [(0.21, 0.47), (0.26, 0.45), (0.30, 0.50), (0.31, 0.58),
-     (0.28, 0.70), (0.25, 0.79), (0.22, 0.81), (0.20, 0.70),
-     (0.20, 0.57)],                                                  # S America
-    [(0.44, 0.20), (0.46, 0.14), (0.50, 0.11), (0.54, 0.13),
-     (0.57, 0.18), (0.55, 0.24), (0.57, 0.28), (0.53, 0.31),
-     (0.49, 0.30), (0.46, 0.27), (0.44, 0.24)],                       # Europe
-    [(0.45, 0.35), (0.50, 0.32), (0.56, 0.33), (0.60, 0.38),
-     (0.61, 0.45), (0.58, 0.55), (0.56, 0.66), (0.52, 0.73),
-     (0.49, 0.70), (0.47, 0.60), (0.45, 0.48), (0.44, 0.40)],         # Africa
-    [(0.57, 0.16), (0.64, 0.11), (0.74, 0.08), (0.84, 0.10),
-     (0.91, 0.16), (0.93, 0.24), (0.89, 0.32), (0.84, 0.36),
-     (0.80, 0.44), (0.75, 0.40), (0.70, 0.44), (0.66, 0.38),
-     (0.62, 0.32), (0.59, 0.24)],                                    # Asia
-    [(0.77, 0.46), (0.82, 0.45), (0.87, 0.48), (0.90, 0.54),
-     (0.88, 0.60), (0.83, 0.62), (0.78, 0.57), (0.76, 0.51)],         # SEAsia
-    [(0.82, 0.66), (0.88, 0.63), (0.94, 0.65), (0.96, 0.71),
-     (0.93, 0.78), (0.87, 0.81), (0.82, 0.76)],                       # Oceania
+# ---------------- editorial data (locked) ----------------
+# (n, tier, region, field, headline, summary, source, status, scene,
+#  lon, lat)
+STORIES = [
+    (1, "hero", "EUROPE", "POLITICS",
+     "SPAIN TURNS RIGHT AFTER EIGHT YEARS",
+     "132 seats provisional at 99.97% counted; Sanchez concedes.",
+     "REUTERS", "CONFIRMED", "spain", -3.7, 40.4),
+    (2, "hero", "E. ASIA", "POLITICS",
+     "BEIJING: REUNIFICATION 'CANNOT BE STOPPED'",
+     "Beijing answers Taiwan's Nov 28 vote; Taipei urges respect.",
+     "REUTERS", "OFFICIAL", "taiwan", 116.4, 39.9),
+    (3, "hero", "EUROPE", "CONFLICT",
+     "RUSSIA CLAIMS KHARKIV FACTORY STRIKE",
+     "Moscow says the plant made ammunition; 11 injured.",
+     "REUTERS", "CLAIM", "kharkiv", 36.2, 50.0),
+    (4, "main", "MID-EAST", "POLITICS",
+     "ISRAEL UNITY TALKS COLLAPSE",
+     "Netanyahu-Eisenkot meeting ends without a deal; due Dec 6.",
+     "AL JAZEERA", "CONFIRMED", "israel", 34.8, 32.1),
+    (5, "main", "MID-EAST", "DEFENCE",
+     "PAKISTAN TROOPS TO SAUDI ARABIA",
+     "First deployment under the Mecca pact; numbers undisclosed.",
+     "REUTERS", "OFFICIAL", "saudi", 46.7, 24.6),
+    (6, "main", "EUROPE", "MIGRATION",
+     "CRETE MIGRANT INFLUX GROWS",
+     "1,700 rescued over the weekend; 2,500 now on the island.",
+     "REUTERS", "CONFIRMED", "crete", 25.2, 35.3),
+    (7, "main", "S. AMERICA", "POLITICS",
+     "ECUADOR LOCAL ELECTIONS",
+     "13.8M eligible; Noboa-backed Viteri leads in Guayaquil.",
+     "EFE", "CONFIRMED", "ecuador", -78.5, -0.2),
+    (8, "main", "N. AMERICA", "POLITICS",
+     "GOP PUSH BACK ON HUANG",
+     "13 Republicans question his reinstatement as Nvidia CEO.",
+     "NY POST / ABC", "REPORTED", "usa", -77.0, 38.9),
+    (9, "main", "OCEANIA", "POLITICS",
+     "LUXON TALKS COALITION",
+     "Meets Opportunity's Wong, one seat short of a majority.",
+     "REUTERS", "CONFIRMED", "nz", 174.8, -41.3),
+    (10, "main", "AFRICA", "POLITICS",
+     "SOUTH SUDAN VOTER SIGN-UP",
+     "Registration to Dec 5; first election since 2011 in Feb.",
+     "NEC", "OFFICIAL", "sudan", 31.6, 4.9),
+    (11, "main", "SPACE", "SPACE",
+     "CYGNUS XL LIFTS OFF FOR THE ISS",
+     "Falcon 9 at 15:47 UTC with 11,000 lb of cargo for the ISS.",
+     "NASA", "OFFICIAL", "cygnus", -80.6, 28.5),
+    (12, "add", "MID-EAST", "SPORT",
+     "ANTONELLI WINS QATAR GP",
+     "Tenth win of the season at Lusail.",
+     "REUTERS", "CONFIRMED", "f1", 51.5, 25.4),
+    (13, "add", "EUROPE", "SPORT",
+     "FRANCE BEAT BOKS 40-34",
+     "Last-play try wins the final.",
+     "REUTERS", "CONFIRMED", "rugby", -0.3, 51.5),
+    (14, "add", "EUROPE", "SPORT",
+     "ITALY WIN DAVIS CUP AGAIN",
+     "Fourth straight; Spain beaten 2-1.",
+     "ATP TOUR", "CONFIRMED", "tennis", 11.3, 44.5),
+    (15, "add", "EUROPE", "SPORT",
+     "ARSENAL 2-2 MAN CITY",
+     "Timber header denies City late.",
+     "REUTERS", "CONFIRMED", "football", -0.1, 51.6),
+    (16, "add", "SE ASIA", "WEATHER",
+     "BMKG HEAVY RAIN ALERT",
+     "15 provinces on Siaga alert.",
+     "ANTARA", "OFFICIAL", "rain", 106.8, -6.2),
+    (17, "add", "SE ASIA", "POLITICS",
+     "PRABOWO ALLEGES PLOT",
+     "Says ex-chief plotted to kill him.",
+     "REUTERS", "CLAIM", "golkar", 106.8, -6.6),
+    (18, "add", "SE ASIA", "DISASTER",
+     "KOH SAMUI FLOODS",
+     "Flash floods submerge roads, homes.",
+     "KHAOSOD", "CONFIRMED", "flood", 100.0, 9.5),
+    (19, "add", "S. ASIA", "CONFLICT",
+     "GUNMEN KILL 11 MINERS",
+     "Ambush on coal trucks in Kohlu.",
+     "REUTERS", "CONFIRMED", "miners", 69.0, 29.9),
 ]
 
-# label offsets (dx, dy in map px) for clustered pins; a dot stays
-# on the true location with a leader line to the numbered circle
-PIN_OFFSETS = {
-    3: (-26, 16),    # Madrid
-    4: (24, 18),     # Bologna
-    5: (-24, -18),   # London
-    6: (26, 22),     # Crete
-    7: (28, -16),    # Kharkiv
-    8: (-26, 20),    # Tel Aviv
-    9: (30, 14),     # Riyadh
-    10: (28, -14),   # Lusail
-    13: (-28, 16),   # Jakarta
-    14: (26, 20),    # Bogor
-    15: (30, -6),    # Banjarnegara
-    1: (-24, -14),   # Washington DC
-    19: (26, 18),    # Cape Canaveral
-}
+STATS = [
+    ("132", "PP SEATS IN SPAIN", "provisional, 99.97% counted"),
+    ("~79%", "SPANISH TURNOUT", "highest since 1982"),
+    ("11", "INJURED IN KHARKIV", "incl. two children"),
+    ("~2,500", "MIGRANTS ON CRETE", "after weekend rescues"),
+    ("15", "PROVINCES ON RAIN ALERT", "BMKG, Nov 29 - Dec 1"),
+    ("15:47", "UTC CYGNUS LIFTOFF", "Cape Canaveral, final"),
+]
+
+REGION_ORDER = [
+    ("N. AMERICA", 1), ("S. AMERICA", 1), ("EUROPE", 6),
+    ("MID-EAST", 3), ("AFRICA", 1), ("S. ASIA", 1),
+    ("SE ASIA", 3), ("E. ASIA", 1), ("OCEANIA", 1), ("SPACE", 1),
+]
 
 
-# ---- page furniture ------------------------------------------------
-def tag_chip(cv, x, y, tag, size=11):
-    col = TAG_COLORS[tag]
-    tw = int(text_width(tag, "SANSB", size)) + 12
-    cv.rect(int(x), int(y), tw, int(size) + 8, col)
-    draw_text(cv, int(x) + 6, int(y) + 3, tag, "SANSB", size, WHITE)
-    return tw
+def D(v):
+    """Design coord (1024-space) -> canvas px."""
+    return int(round(v * SS))
 
 
-def num_badge(cv, x, y, n, size=15):
-    cv.circle(x, y, size, RED)
+def status_chip(cv, x, y, status, size=11.5):
+    col = STATUS_COLOR[status]
+    w = text_width(status, "SANSB", size) + 14
+    cv.rect(D(x), D(y), D(w), D(size + 6), col)
+    draw_text(cv, x + 7, y + 3, status, "SANSB", size, PAPER)
+    return w
+
+
+def num_badge(cv, x, y, n, r=13):
+    cv.circle(D(x + r), D(y + r), D(r), CRIMSON)
     s = str(n)
-    tw = text_width(s, "SANSB", size)
-    draw_text(cv, x - int(tw) // 2, y - size // 2 - 1, s, "SANSB",
-              size, WHITE)
+    w = text_width(s, "SANSB", 15)
+    draw_text(cv, x + r - w / 2, y + r - 7.5, s, "SANSB", 15, PAPER)
 
 
-def card_frame(cv, x, y, w, h):
-    cv.rect(x, y, w, h, WHITE)
-    cv.rect(x, y, w, 2, INK)
-    cv.rect(x, y + h - 2, w, 2, INK)
-    cv.rect(x, y, 2, h, INK)
-    cv.rect(x + w - 2, y, 2, h, INK)
+def card_shell(cv, x, y, w, h):
+    cv.rect(D(x + 3), D(y + 4), D(w), D(h), (196, 186, 162))
+    cv.rect(D(x), D(y), D(w), D(h), CARD)
+    cv.frame(D(x), D(y), D(w), D(h), INK, D(1.4))
 
 
-def draw_map(cv, x, y, w, h, pins):
-    cv.rect(x, y, w, h, (214, 228, 238))
-    cv.rect(x, y, w, 2, INK)
-    cv.rect(x, y + h - 2, w, 2, INK)
-    cv.rect(x, y, 2, h, INK)
-    cv.rect(x + w - 2, y, 2, h, INK)
-    for poly in CONTINENTS:
-        pts = [(x + int(fx * w), y + int(fy * h)) for fx, fy in poly]
-        cv.poly(pts, (196, 180, 140))
-    for (n, lon, lat) in pins:
-        px = x + int((lon + 180) / 360 * w)
-        py = y + int((90 - lat) / 180 * h)
-        px = max(x + 9, min(x + w - 9, px))
-        py = max(y + 9, min(y + h - 9, py))
-        dx, dy = PIN_OFFSETS.get(n, (0, 0))
-        lx = max(x + 11, min(x + w - 11, px + dx))
-        ly = max(y + 11, min(y + h - 11, py + dy))
-        if dx or dy:
-            cv.line(px, py, lx, ly, RED, 1)
-            cv.circle(px, py, 3, RED)
-        cv.circle(lx, ly, 10, RED)
-        cv.circle(lx, ly, 10, RED)
-        s = str(n)
-        tw = text_width(s, "SANSB", 10)
-        draw_text(cv, lx - int(tw) // 2, ly - 6, s, "SANSB", 10, WHITE)
+def draw_masthead(cv):
+    cv.rect(0, 0, CW, D(112), NAVY)
+    cv.rect(0, D(106), CW, D(6), CRIMSON)
+    draw_text(cv, 20, 12, "THE WORLD", "SERIF", 36, PAPER, 1.0)
+    draw_text(cv, 20, 52, "IN ONE DAY", "SERIF", 36, GOLD, 1.0)
+    draw_centered(cv, 585, 10, "SUNDAY", "SANSB", 16, GOLD, 6.0)
+    draw_centered(cv, 585, 30, "29 NOVEMBER 2026", "SERIF", 46, PAPER)
+    draw_centered(cv, 585, 82, "THE DAY'S WORLD NEWS, VERIFIED STORY "
+                  "BY STORY", "SANS", 12, (196, 202, 222), 1.0)
+    draw_text(cv, 896, 14, "19 STORIES", "SANSB", 16, PAPER)
+    draw_text(cv, 896, 34, "10 REGIONS", "SANSB", 16, PAPER)
+    draw_text(cv, 896, 54, "8 FIELDS", "SANSB", 16, PAPER)
+    draw_text(cv, 896, 78, "ONE DAY", "SANSB", 16, GOLD)
+    cv.rect(D(880), D(12), D(1.6), D(84), (84, 96, 140))
+    cv.rect(D(246), D(12), D(1.6), D(84), (84, 96, 140))
 
 
-def hero_card(cv, x, y, w, h, story):
-    (n, tier, region, field, kicker, head, body, source, tag,
-     scene, lon, lat) = story
-    card_frame(cv, x, y, w, h)
-    # region colour bar on the left edge
-    cv.rect(x + 2, y + 2, 6, h - 4, REGION_COLORS.get(region, NAVY))
-    # scene panel across the top, taller than main cards
-    sh = 176
-    SCENES[scene](cv, x + 8, y + 2, w - 10, sh)
-    num_badge(cv, x + 30, y + 26, n, size=19)
-    tx = x + 18
-    tw = w - 29
-    ty = y + sh + 13
-    draw_text(cv, tx, ty, kicker, "SANSB", 13, RED)
-    tag_chip(cv, x + w - 11 - int(text_width(tag, "SANSB", 12)) - 12,
-             ty - 2, tag, size=12)
-    ty += 23
-    ty = draw_wrapped(cv, tx, ty, head, "SERIF", 30, INK, tw,
-                      33, max_lines=2)
-    ty += 2
-    draw_text(cv, tx, ty, "%s · %s" % (region, field.upper()),
-              "SANSB", 11, MUTED)
-    ty += 17
-    draw_wrapped(cv, tx, ty, body, "SERIFR", 17.5, INK2, tw,
-                 21, max_lines=5)
-    draw_text(cv, tx, y + h - 20, source, "SANS", 13.5, MUTED)
-
-
-def main_card(cv, x, y, w, h, story):
-    (n, tier, region, field, kicker, head, body, source, tag,
-     scene, lon, lat) = story
-    card_frame(cv, x, y, w, h)
-    cv.rect(x + 2, y + 2, 5, h - 4, REGION_COLORS.get(region, NAVY))
-    sh = 108
-    SCENES[scene](cv, x + 7, y + 2, w - 9, sh)
-    num_badge(cv, x + 26, y + 22, n, size=17)
-    tx = x + 15
-    tw = w - 24
-    ty = y + sh + 10
-    draw_text(cv, tx, ty, kicker, "SANSB", 11, RED)
-    tag_chip(cv, x + w - 9 - int(text_width(tag, "SANSB", 10)) - 12,
-             ty - 2, tag, size=10)
-    ty += 19
-    ty = draw_wrapped(cv, tx, ty, head, "SERIF", 21, INK, tw,
-                      23, max_lines=2)
-    ty += 1
-    draw_text(cv, tx, ty, "%s · %s" % (region, field.upper()),
-              "SANSB", 10, MUTED)
-    ty += 15
-    draw_wrapped(cv, tx, ty, body, "SERIFR", 15.5, INK2, tw,
-                 18, max_lines=4)
-    draw_text(cv, tx, y + h - 16, source, "SANS", 12.5, MUTED)
-
-
-
-TIMELINE = [
-    ("08:00", "Spain polls open"),
-    ("12:35", "Prabowo at Golkar, Bogor"),
-    ("15:47", "Cygnus XL liftoff"),
-    ("16:00", "Qatar GP lights out"),
-    ("19:00", "Spain polls close"),
-]
-
-DATE_CHECK = (
-    "Every story above happened or was first reported on Sunday "
-    "29 November 2026. Left out as other days' news: Kunar school "
-    "blast (Sat 28), Kamchatka M6.7 (28 Nov 13:15 UTC), Taiwan's "
-    "vote itself (Sat 28 — Beijing's reply is 29 Nov), Myanmar "
-    "strikes (26 + 28 Nov), Palmeiras final (Sat 28), Norse "
-    "bankruptcy (Fri 27), Cairo tanker fire (25 Nov)."
-)
-
-
-def build():
-    cv = Canvas(W, H, PAPER)
-    m = 24
-    iw = W - 2 * m
-    gap = 10
-
-    # display order: ascending story number within each tier, so
-    # the page reads 1-19 in order section by section; every card
-    # number matches its map pin exactly
-    heroes = sorted((s for s in STORIES if s[1] == 1),
-                    key=lambda s: s[0])
-    mains = sorted((s for s in STORIES if s[1] == 2),
-                   key=lambda s: s[0])
-    extras = sorted((s for s in STORIES if s[1] == 3),
-                    key=lambda s: s[0])
-    regions = {s[2] for s in STORIES}
-    fields = {s[3] for s in STORIES}
-    pictured = sum(1 for s in STORIES if s[9])
-
-    # ---- masthead ----
-    y = 14
-    draw_text(cv, m, y, "THE WORLD IN ONE DAY", "SANSB", 15, INK)
-    right = ("%d STORIES · %d REGIONS · %d FIELDS · %d DRAWN SCENES · "
-             "ALL HAPPENED OR FIRST REPORTED ON SUN 29 NOV 2026"
-             % (len(STORIES), len(regions), len(fields), pictured))
-    rw = text_width(right, "SANSB", 11)
-    draw_text(cv, m + iw - int(rw), y + 2, right, "SANSB", 11, INK)
-    y += 22
-    cv.rect(m, y, iw, 3, INK)
-    y += 8
-    date_s = "Sunday 29 November 2026"
-    ds = fit_size(date_s, "SERIF", 68, iw)
-    draw_centered(cv, W // 2, y, date_s, "SERIF", ds, INK)
-    y += ds + 8
-    sub = ("Spain turns right after eight years · Beijing answers "
-           "Taiwan's vote · Russia claims a Kharkiv factory strike")
-    draw_centered(cv, W // 2, y, sub, "SERIFR", 17, RED)
-    y += 26
-    cv.rect(m, y, iw, 2, INK)
-    y += 8
-
-    # ---- UTC timeline strip ----
-    cv.rect(m, y, iw, 30, NAVY)
-    draw_text(cv, m + 10, y + 7, "SUNDAY IN UTC", "SANSB", 13, WHITE)
-    tx = m + 150
-    for t, label in TIMELINE:
-        draw_text(cv, tx, y + 8, t, "SANSB", 12, (250, 210, 120))
-        tx += int(text_width(t, "SANSB", 12)) + 6
-        draw_text(cv, tx, y + 8, label, "SANS", 12, WHITE)
-        tx += int(text_width(label, "SANS", 12)) + 18
-    y += 38
-
-    # ---- regional bar ----
-    counts = {}
-    for s in STORIES:
-        counts[s[2]] = counts.get(s[2], 0) + 1
-    cx = m
-    for name in REGION_ORDER:
-        label = "%s %d" % (name, counts.get(name, 0))
-        tw = int(text_width(label, "SANSB", 12)) + 16
-        cv.rect(cx, y, tw, 22, REGION_COLORS.get(name, NAVY))
-        draw_text(cv, cx + 8, y + 4, label, "SANSB", 12, WHITE)
-        cx += tw + 6
-    y += 30
-
-    # ---- statistics row ----
-    kw = iw // len(STATS)
-    for i, (num, label, ctx) in enumerate(STATS):
-        kx = m + i * kw
+def draw_stats(cv):
+    y = 112
+    cv.rect(0, D(y), CW, D(58), PAPER)
+    cv.rect(0, D(y + 56), CW, D(2), INK)
+    col_w = 1024 / 6
+    for i, (num, label, sub) in enumerate(STATS):
+        x = i * col_w
         if i:
-            cv.rect(kx - 1, y + 2, 2, 72, (200, 192, 172))
-        nw = text_width(num, "SERIF", 40)
-        draw_text(cv, kx + (kw - int(nw)) // 2, y, num, "SERIF", 40, INK)
-        lw = wrap(label, "SANSB", 10.5, kw - 12)
-        ly = y + 44
-        for ln in lw[:2]:
-            tw = text_width(ln, "SANSB", 10.5)
-            draw_text(cv, kx + (kw - int(tw)) // 2, ly, ln, "SANSB",
-                      10.5, INK2)
-            ly += 13
-        cw = wrap(ctx, "SANS", 10, kw - 12)
-        for ln in cw[:2]:
-            tw = text_width(ln, "SANS", 10)
-            draw_text(cv, kx + (kw - int(tw)) // 2, ly, ln, "SANS", 10,
+            cv.rect(D(x), D(y + 8), D(1.2), D(42), FAINT)
+        draw_centered(cv, x + col_w / 2, y + 4, num, "SERIF", 26,
+                      CRIMSON if i == 0 else INK)
+        draw_centered(cv, x + col_w / 2, y + 32, label, "SANSB", 10.5,
+                      INK)
+        draw_centered(cv, x + col_w / 2, y + 45, sub, "SANS", 9,
                       MUTED)
-            ly += 12
-    y += 88
-    cv.rect(m, y, iw, 2, INK)
-    y += 9
 
-    # ---- heroes: 3 across ----
-    hw = (iw - 2 * gap) // 3
-    hh = 470
-    for i, story in enumerate(heroes):
-        hero_card(cv, m + i * (hw + gap), y, hw, hh, story)
-    y += hh + gap
 
-    # ---- main grid: 4 across x 2 rows ----
-    gw = (iw - 3 * gap) // 4
-    gh = 330
-    for r in range(2):
-        for c in range(4):
-            main_card(cv, m + c * (gw + gap), y + r * (gh + gap), gw,
-                      gh, mains[r * 4 + c])
-    y += 2 * gh + gap + gap
+def draw_region_bar(cv):
+    y = 172
+    cv.rect(0, D(y), CW, D(22), INK)
+    total = sum(c for _, c in REGION_ORDER)
+    base = 80
+    extra = (1024 - 16 - base * len(REGION_ORDER)) / total
+    x = 8
+    for name, count in REGION_ORDER:
+        w = base + extra * count
+        draw_centered(cv, x + w / 2, y + 5, "%s %d" % (name, count),
+                      "SANSB", 10, PAPER)
+        if x > 8:
+            cv.rect(D(x), D(y + 4), D(1), D(14), (90, 96, 118))
+        x += w
 
-    # ---- bottom: ALSO list (left) + world map (right) ----
-    draw_text(cv, m, y, "ALSO ON SUNDAY 29 NOVEMBER — 8 MORE DATED "
-              "STORIES", "SERIF", 18, INK)
-    y += 25
-    cv.rect(m, y, iw, 2, INK)
-    y += 9
-    map_w = 640
-    list_w = iw - map_w - gap
-    col_w = (list_w - gap) // 2
-    per_col = (len(extras) + 1) // 2
-    ly = y
-    for i, s in enumerate(extras):
-        (n, tier, region, field, kicker, head, body, source, tag,
-         scene, lon, lat) = s
-        col = i // per_col
-        row = i % per_col
-        x = m + col * (col_w + gap)
-        yy = y + row * 100
-        cv.rect(x, yy + 2, 5, 72, REGION_COLORS.get(region, NAVY))
-        THUMBS[n](cv, x + 10, yy + 2, 88, 64)
-        draw_text(cv, x + 10, yy + 70, str(n), "SANSB", 16, RED)
-        tx = x + 106
-        tw = int(text_width(tag, "SANSB", 10.5)) + 12
-        tag_chip(cv, x + col_w - tw, yy - 1, tag, size=10.5)
-        draw_wrapped(cv, tx, yy, head, "SERIF", 18, INK,
-                     col_w - 106 - tw - 8, 20, max_lines=2)
-        text = "%s (%s)" % (body, source)
-        draw_wrapped(cv, tx, yy + 42, text, "SERIFR", 13.5, INK2,
-                     col_w - 106, 16, max_lines=3)
-        ly = max(ly, yy + 96)
-    mx = m + list_w + gap
-    draw_text(cv, mx, y - 2, "WHERE IT HAPPENED — 19 PINS", "SANSB",
-              13, INK)
-    pins = [(s[0], s[10], s[11]) for s in STORIES]
-    draw_map(cv, mx, y + 20, map_w, 330, pins)
-    draw_text(cv, mx, y + 354, "pins match the card numbers 1-19 · "
-              "dots mark the true locations", "SANS", 10.5, MUTED)
-    y = max(ly, y + 372) + 6
 
-    # ---- footer: legend + date check ----
-    cv.rect(m, y, iw, 2, INK)
-    y += 7
-    draw_text(cv, m, y, "VERIFICATION:", "SANSB", 11, INK)
-    fx = m + int(text_width("VERIFICATION: ", "SANSB", 11)) + 4
-    for tag in ("OFFICIAL", "CONFIRMED", "REPORTED", "CLAIM",
-                "DISPUTED"):
-        fx += tag_chip(cv, fx, y - 2, tag, size=10) + 6
-    note = "All times UTC · provisional figures labelled"
-    nw = text_width(note, "SANS", 10.5)
-    draw_text(cv, m + iw - int(nw), y, note, "SANS", 10.5, MUTED)
-    y += 24
-    fh = 58
-    cv.rect(m, y, iw, fh, (250, 240, 235))
-    cv.rect(m, y, iw, 2, RED)
-    cv.rect(m, y + fh - 2, iw, 2, RED)
-    cv.rect(m, y, 2, fh, RED)
-    cv.rect(m + iw - 2, y, 2, fh, RED)
-    cv.rect(m, y, 96, fh, RED)
-    draw_text(cv, m + 10, y + 10, "DATE", "SANSB", 15, WHITE)
-    draw_text(cv, m + 10, y + 30, "CHECK", "SANSB", 15, WHITE)
-    draw_wrapped(cv, m + 108, y + 7, DATE_CHECK, "SANS", 11, INK2,
-                 iw - 122, 13, max_lines=4)
-    y += fh
+def draw_hero(cv, story, x, y, w, h):
+    n, _, region, field, head, summ, src, status, scene, _, _ = story
+    card_shell(cv, x, y, w, h)
+    img_h = 64
+    SCENES[scene](cv, D(x + 2), D(y + 2), D(w - 4), D(img_h))
+    cv.frame(D(x + 2), D(y + 2), D(w - 4), D(img_h), INK, D(1.2))
+    num_badge(cv, x + 8, y + 8, n)
+    ty = y + img_h + 9
+    draw_text(cv, x + 12, ty, "%s · %s" % (region, field), "SANSB",
+              11.5, CRIMSON, 0.8)
+    ty += 17
+    ty = draw_wrapped(cv, x + 12, ty, head, "SERIF", 19, INK, w - 24,
+                      22, max_lines=3)
+    ty += 2
+    ty = draw_wrapped(cv, x + 12, ty, summ, "SANS", 13.5, (52, 56, 70),
+                      w - 24, 17, max_lines=2)
+    fy = y + h - 26
+    cv.rect(D(x + 12), D(fy - 6), D(w - 24), D(1), FAINT)
+    draw_text(cv, x + 12, fy, src, "SANSB", 11.5, MUTED)
+    status_chip(cv, x + w - 12 - text_width(status, "SANSB", 11.5) - 14,
+                fy - 2, status)
 
-    assert y <= H - 8, "layout overflow: y=%d H=%d" % (y, H)
-    return cv
+
+def draw_main_card(cv, story, x, y, w, h):
+    n, _, region, field, head, summ, src, status, scene, _, _ = story
+    card_shell(cv, x, y, w, h)
+    img_w = 76
+    SCENES[scene](cv, D(x + 2), D(y + 2), D(img_w), D(h - 4))
+    cv.frame(D(x + 2), D(y + 2), D(img_w), D(h - 4), INK, D(1.2))
+    num_badge(cv, x + 6, y + 6, n, r=11)
+    tx = x + img_w + 10
+    tw = w - img_w - 20
+    ty = y + 8
+    draw_text(cv, tx, ty, "%s · %s" % (region, field), "SANSB", 9.5,
+              CRIMSON, 0.4)
+    ty += 14
+    ty = draw_wrapped(cv, tx, ty, head, "SERIF", 15.5, INK, tw, 18,
+                      max_lines=3)
+    ty += 1
+    ty = draw_wrapped(cv, tx, ty, summ, "SANS", 11.5, (52, 56, 70), tw,
+                      14.5, max_lines=3)
+    fy = y + h - 22
+    cv.rect(D(tx), D(fy - 5), D(tw), D(1), FAINT)
+    draw_text(cv, tx, fy, src, "SANSB", 9.5, MUTED)
+    status_chip(cv, tx + text_width(src, "SANSB", 9.5) + 6, fy - 2,
+                status, size=9)
+
+
+def draw_additional(cv, stories, x, y, w, h):
+    cv.rect(D(x), D(y), D(w), D(h), PAPER)
+    cv.frame(D(x), D(y), D(w), D(h), INK, D(1.4))
+    cv.rect(D(x), D(y), D(w), D(28), NAVY)
+    draw_text(cv, x + 12, y + 6, "MORE FROM THE DAY", "SANSB", 14.5,
+              PAPER, 1.0)
+    draw_text(cv, x + w - 130, y + 7, "8 STORIES", "SANSB", 12, GOLD)
+    col_w = (w - 24) / 2
+    row_h = (h - 40) / 4
+    for i, story in enumerate(stories):
+        n, _, region, field, head, summ, src, status, scene, _, _ = story
+        cx = x + 8 + (i % 2) * col_w
+        cy = y + 36 + (i // 2) * row_h
+        if i % 2 == 1:
+            cv.rect(D(cx - 6), D(cy + 2), D(1), D(row_h - 10), FAINT)
+        THUMBS[scene](cv, D(cx), D(cy + 2), D(38), D(40))
+        cv.frame(D(cx), D(cy + 2), D(38), D(40), INK, D(1))
+        num_badge(cv, cx - 4, cy - 4, n, r=9)
+        tx = cx + 46
+        tw = col_w - 56
+        ty = draw_wrapped(cv, tx, cy, head, "SERIF", 12, INK, tw,
+                          14.5, max_lines=1)
+        ty = draw_wrapped(cv, tx, ty + 1, summ, "SANS", 11, (52, 56, 70),
+                          tw, 13, max_lines=1)
+        draw_text(cv, tx, cy + row_h - 15, src, "SANSB", 9.5, MUTED)
+        status_chip(cv, tx + text_width(src, "SANSB", 9.5) + 8,
+                    cy + row_h - 17, status, size=9)
+        if i // 2 < 3:
+            cv.rect(D(x + 10), D(cy + row_h - 4), D(w - 20), D(0.8),
+                    FAINT)
+
+
+def draw_map_panel(cv, stories, x, y, w, h):
+    cv.rect(D(x), D(y), D(w), D(h), PAPER)
+    cv.frame(D(x), D(y), D(w), D(h), INK, D(1.4))
+    cv.rect(D(x), D(y), D(w), D(28), NAVY)
+    draw_text(cv, x + 12, y + 6, "WHERE IT HAPPENED", "SANSB", 14.5,
+              PAPER, 1.0)
+    draw_text(cv, x + w - 104, y + 7, "19 PINS", "SANSB", 12, GOLD)
+    mx, my = x + 8, y + 36
+    mw, mh = w - 16, h - 46
+    cv.vgrad(D(mx), D(my), D(mw), D(mh), (168, 196, 222),
+             (206, 222, 238))
+    pins = [(s[0], s[9], s[10]) for s in stories]
+    draw_world_map(cv, D(mx), D(my), D(mw), D(mh), pins)
+    cv.frame(D(mx), D(my), D(mw), D(mh), INK, D(1.2))
+
+
+def draw_footer(cv):
+    y = 954
+    cv.rect(0, D(y), CW, D(70), NAVY)
+    cv.rect(0, D(y), CW, D(3), CRIMSON)
+    draw_text(cv, 16, y + 8, "VERIFICATION", "SANSB", 11, GOLD, 1.0)
+    lx = 16
+    for status, meaning in (("CONFIRMED", "event verified"),
+                            ("OFFICIAL", "official statement"),
+                            ("REPORTED", "credible reporting"),
+                            ("CLAIM", "attributed, unverified")):
+        w = status_chip(cv, lx, y + 24, status, size=10)
+        draw_text(cv, lx + w + 5, y + 26, meaning, "SANS", 10.5,
+                  (210, 216, 232))
+        lx += w + 5 + text_width(meaning, "SANS", 10.5) + 16
+    draw_text(cv, 16, y + 48,
+              "DATE CHECK: every story happened or was first reported "
+              "on Sunday 29 November 2026; wrong-date items removed.",
+              "SANS", 10.5, (196, 202, 222))
+    draw_text(cv, 700, y + 48, "SOURCES: REUTERS · AP · AFP · EFE · "
+              "ANTARA · NASA", "SANSB", 10.5, PAPER)
 
 
 def main():
-    cv = build()
+    cv = Canvas(CW, CH, IVORY)
+    cv.rect(0, 0, CW, CH, IVORY)
+    draw_masthead(cv)
+    draw_stats(cv)
+    draw_region_bar(cv)
+
+    heroes = [s for s in STORIES if s[1] == "hero"]
+    mains = [s for s in STORIES if s[1] == "main"]
+    adds = [s for s in STORIES if s[1] == "add"]
+    assert len(heroes) == 3 and len(mains) == 8 and len(adds) == 8
+    assert [s[0] for s in STORIES] == list(range(1, 20))
+
+    margin, gap = 14, 10
+    hero_y, hero_h = 200, 214
+    hero_w = (1024 - 2 * margin - 2 * gap) / 3
+    for i, s in enumerate(heroes):
+        draw_hero(cv, s, margin + i * (hero_w + gap), hero_y, hero_w,
+                  hero_h)
+
+    main_y, main_h = 420, 138
+    main_w = (1024 - 2 * margin - 3 * gap) / 4
+    for i, s in enumerate(mains):
+        r, c = divmod(i, 4)
+        draw_main_card(cv, s, margin + c * (main_w + gap),
+                       main_y + r * (main_h + 8), main_w, main_h)
+
+    bot_y, bot_h = 710, 240
+    draw_additional(cv, adds, margin, bot_y, 560, bot_h)
+    draw_map_panel(cv, STORIES, margin + 570, bot_y,
+                   1024 - 2 * margin - 570, bot_h)
+    for lx, ly, n in getattr(cv, "pin_labels", []):
+        s = str(n)
+        tw = text_width(s, "SANSB", 11)
+        draw_text(cv, lx / SS - tw / 2, ly / SS - 5.5, s, "SANSB", 11,
+                  PAPER)
+
+    draw_footer(cv)
+
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.png")
-    size = write_png(path, cv, OUT_W, OUT_H)
-    print("wrote %s (%d bytes)" % (path, size))
+    small = cv.downsample()
+    size = write_png(small, os.path.join(out_dir, "entry.png"))
+    print("wrote entry.png", size, "bytes")
 
 
 if __name__ == "__main__":
