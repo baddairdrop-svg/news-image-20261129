@@ -400,8 +400,9 @@ def draw_masthead(cv):
     draw_text(cv, 20, 52, "IN ONE DAY", "SERIF", 36, GOLD, 1.0)
     draw_centered(cv, 585, 10, "SUNDAY", "SANSB", 16, GOLD, 6.0)
     draw_centered(cv, 585, 30, "29 NOVEMBER 2026", "SERIF", 46, PAPER)
-    draw_centered(cv, 585, 82, "THE DAY'S WORLD NEWS, VERIFIED STORY "
-                  "BY STORY", "SANS", 12, (196, 202, 222), 1.0)
+    draw_centered(cv, 585, 82, "Spain turns right · Beijing answers "
+                  "Taipei · Russia claims a Kharkiv strike",
+                  "SERIFR", 14.5, GOLD)
     draw_text(cv, 896, 14, "19 STORIES", "SANSB", 16, PAPER)
     draw_text(cv, 896, 34, "10 REGIONS", "SANSB", 16, PAPER)
     draw_text(cv, 896, 54, "8 FIELDS", "SANSB", 16, PAPER)
@@ -419,12 +420,35 @@ def draw_stats(cv):
         x = i * col_w
         if i:
             cv.rect(D(x), D(y + 8), D(1.2), D(42), FAINT)
-        draw_centered(cv, x + col_w / 2, y + 4, num, "SERIF", 26,
+        draw_centered(cv, x + col_w / 2, y + 3, num, "SERIF", 28,
                       CRIMSON if i == 0 else INK)
-        draw_centered(cv, x + col_w / 2, y + 32, label, "SANSB", 10.5,
+        draw_centered(cv, x + col_w / 2, y + 34, label, "SANSB", 10.5,
                       INK)
-        draw_centered(cv, x + col_w / 2, y + 45, sub, "SANS", 9,
+        draw_centered(cv, x + col_w / 2, y + 47, sub, "SANS", 8.5,
                       MUTED)
+
+
+def draw_timeline(cv):
+    y = 196
+    cv.rect(0, D(y), CW, D(20), (52, 58, 82))
+    draw_text(cv, 12, y + 4, "SUNDAY IN UTC", "SANSB", 11, GOLD, 0.8)
+    items = [("08:00", "Spain polls open"),
+             ("15:47", "Cygnus liftoff"),
+             ("16:00", "Qatar GP lights out"),
+             ("19:00", "Spain polls close")]
+    x = 150
+    for t, label in items:
+        x = draw_text(cv, x, y + 4, t, "SANSB", 11.5, PAPER) + 6
+        x = draw_text(cv, x, y + 4, label, "SANS", 11.5,
+                      (210, 216, 232)) + 18
+        cv.circle(D(x - 9), D(y + 10), D(2), GOLD)
+
+
+WHY = {
+    1: "Right returns after eight years.",
+    2: "Beijing's line after DPP gains.",
+    3: "Civilian toll, claimed strike.",
+}
 
 
 def draw_region_bar(cv):
@@ -446,7 +470,7 @@ def draw_region_bar(cv):
 def draw_hero(cv, story, x, y, w, h):
     n, _, region, field, head, summ, src, status, scene, _, _ = story
     card_shell(cv, x, y, w, h)
-    img_h = 64
+    img_h = 58
     SCENES[scene](cv, D(x + 2), D(y + 2), D(w - 4), D(img_h))
     cv.frame(D(x + 2), D(y + 2), D(w - 4), D(img_h), INK, D(1.2))
     num_badge(cv, x + 8, y + 8, n)
@@ -455,10 +479,14 @@ def draw_hero(cv, story, x, y, w, h):
               11.5, CRIMSON, 0.8)
     ty += 17
     ty = draw_wrapped(cv, x + 12, ty, head, "SERIF", 19, INK, w - 24,
-                      22, max_lines=3)
+                      22, max_lines=2)
     ty += 2
     ty = draw_wrapped(cv, x + 12, ty, summ, "SANS", 13.5, (52, 56, 70),
                       w - 24, 17, max_lines=2)
+    ty += 3
+    wx = draw_text(cv, x + 12, ty, "WHY IT MATTERS ", "SANSB", 11,
+                   CRIMSON)
+    draw_text(cv, wx, ty, WHY[n], "SANS", 12, INK)
     fy = y + h - 26
     cv.rect(D(x + 12), D(fy - 6), D(w - 24), D(1), FAINT)
     draw_text(cv, x + 12, fy, src, "SANSB", 11.5, MUTED)
@@ -554,8 +582,8 @@ def draw_footer(cv):
                   (210, 216, 232))
         lx += w + 5 + text_width(meaning, "SANS", 10.5) + 16
     draw_text(cv, 16, y + 48,
-              "DATE CHECK: every story happened or was first reported "
-              "on Sunday 29 November 2026; wrong-date items removed.",
+              "DATE CHECK: all stories dated Sunday 29 Nov 2026; "
+              "Saturday items (Kunar, Myanmar, LA quake) removed.",
               "SANS", 10.5, (196, 202, 222))
     draw_text(cv, 700, y + 48, "SOURCES: REUTERS · AP · AFP · EFE · "
               "ANTARA · NASA", "SANSB", 10.5, PAPER)
@@ -567,6 +595,7 @@ def main():
     draw_masthead(cv)
     draw_stats(cv)
     draw_region_bar(cv)
+    draw_timeline(cv)
 
     heroes = [s for s in STORIES if s[1] == "hero"]
     mains = [s for s in STORIES if s[1] == "main"]
@@ -575,20 +604,20 @@ def main():
     assert [s[0] for s in STORIES] == list(range(1, 20))
 
     margin, gap = 14, 10
-    hero_y, hero_h = 200, 214
+    hero_y, hero_h = 222, 206
     hero_w = (1024 - 2 * margin - 2 * gap) / 3
     for i, s in enumerate(heroes):
         draw_hero(cv, s, margin + i * (hero_w + gap), hero_y, hero_w,
                   hero_h)
 
-    main_y, main_h = 420, 138
+    main_y, main_h = 434, 138
     main_w = (1024 - 2 * margin - 3 * gap) / 4
     for i, s in enumerate(mains):
         r, c = divmod(i, 4)
         draw_main_card(cv, s, margin + c * (main_w + gap),
                        main_y + r * (main_h + 8), main_w, main_h)
 
-    bot_y, bot_h = 710, 240
+    bot_y, bot_h = 724, 226
     draw_additional(cv, adds, margin, bot_y, 560, bot_h)
     draw_map_panel(cv, STORIES, margin + 570, bot_y,
                    1024 - 2 * margin - 570, bot_h)
