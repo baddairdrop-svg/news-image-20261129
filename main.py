@@ -1,6 +1,7 @@
 """THE WORLD IN ONE DAY - Sunday 29 November 2026.
 
-Final redesign: light broadsheet edition. Square 1024x1024.
+Final redesign: navy premium edition (v3 layout, navy/gold/
+ivory palette). Square 1024x1024.
 Pure Python 3 standard library. All type is set from DejaVu
 glyph bitmaps in glyphs.py; all illustrations are original
 procedural drawings in scenes_v3.py (11 scenes + 18 thumbs).
@@ -19,22 +20,22 @@ SS = 2                      # supersample factor
 W = H = 1024
 CW = CH = W * SS
 
-BG = (250, 246, 236)
-PANEL = (255, 253, 248)
-PANEL2 = (244, 238, 224)
-CREAM = (250, 246, 236)
-INK = (22, 30, 52)
-NAVY = (24, 38, 72)
-CRIMSON = (186, 36, 48)
-GOLD = (168, 130, 40)
-MUTED = (100, 106, 122)
-BODY = (54, 60, 78)
-FAINT = (216, 208, 190)
-FRAME = (170, 162, 140)
-GREEN = (34, 128, 74)
-AMBER = (190, 120, 24)
-BLUE = (40, 96, 176)
-PURPLE = (120, 80, 170)
+BG = (11, 18, 32)
+PANEL = (20, 30, 50)
+PANEL2 = (26, 38, 62)
+CREAM = (245, 240, 230)
+INK = (245, 240, 230)
+NAVY = (8, 10, 18)
+CRIMSON = (205, 48, 60)
+GOLD = (214, 180, 92)
+MUTED = (164, 170, 188)
+BODY = (213, 220, 232)
+FAINT = (54, 62, 86)
+FRAME = (90, 100, 128)
+GREEN = (52, 150, 92)
+AMBER = (205, 140, 36)
+BLUE = (64, 116, 190)
+PURPLE = (140, 96, 180)
 
 STATUS_COLOR = {
     "CONFIRMED": GREEN,
@@ -44,16 +45,16 @@ STATUS_COLOR = {
 }
 
 REGION_COLOR = {
-    "N. AMERICA": (40, 96, 176),
-    "S. AMERICA": (24, 140, 100),
-    "EUROPE": (60, 80, 200),
-    "MID-EAST": (200, 130, 30),
-    "AFRICA": (190, 100, 40),
-    "S. ASIA": (200, 70, 100),
-    "SE ASIA": (20, 150, 140),
-    "E. ASIA": (200, 50, 80),
-    "OCEANIA": (50, 130, 200),
-    "SPACE": (120, 100, 200),
+    "N. AMERICA": (96, 150, 220),
+    "S. AMERICA": (70, 190, 140),
+    "EUROPE": (110, 130, 230),
+    "MID-EAST": (240, 170, 70),
+    "AFRICA": (220, 140, 80),
+    "S. ASIA": (240, 110, 130),
+    "SE ASIA": (70, 200, 190),
+    "E. ASIA": (240, 90, 110),
+    "OCEANIA": (100, 180, 240),
+    "SPACE": (160, 140, 240),
 }
 
 
@@ -529,16 +530,15 @@ def draw_masthead(cv):
 
 def draw_date_block(cv):
     y = 52
-    draw_centered(cv, 512, y, "S U N D A Y", "SANSB", 15, CRIMSON,
-                  2.0)
+    draw_centered(cv, 512, y, "S U N D A Y", "SANSB", 15, GOLD, 2.0)
     draw_centered(cv, 512, y + 16, "29 NOVEMBER 2026", "SERIF", 50,
                   INK)
     draw_centered(cv, 512, y + 68,
                   "Spain turns right · Beijing answers Taipei · "
                   "Russia claims a Kharkiv strike", "SERIFR", 15.5,
-                  NAVY)
-    cv.rect(D(MARGIN), D(y + 88), D(CONTENT_W), D(2.4), NAVY)
-    cv.rect(D(MARGIN), D(y + 91.5), D(CONTENT_W), D(1), GOLD)
+                  (226, 214, 170))
+    cv.rect(D(MARGIN), D(y + 88), D(CONTENT_W), D(2.4), GOLD)
+    cv.rect(D(MARGIN), D(y + 91.5), D(CONTENT_W), D(1), FAINT)
 
 
 def draw_stats(cv):
@@ -549,12 +549,12 @@ def draw_stats(cv):
         if i:
             cv.rect(D(x), D(y + 4), D(1.2), D(36), FAINT)
         draw_centered(cv, x + col_w / 2, y, num, "SERIF", 29,
-                      CRIMSON if i == 0 else INK)
+                      GOLD if i == 0 else INK)
         draw_centered(cv, x + col_w / 2, y + 32, label, "SANSB", 10.5,
-                      NAVY)
+                      CREAM)
         draw_centered(cv, x + col_w / 2, y + 45, sub, "SANSB", 9,
                       MUTED)
-    cv.rect(D(MARGIN), D(y + 56), D(CONTENT_W), D(1.6), NAVY)
+    cv.rect(D(MARGIN), D(y + 56), D(CONTENT_W), D(1.6), GOLD)
 
 
 def draw_region_bar(cv):
@@ -576,7 +576,7 @@ def draw_timeline(cv):
     y = 227
     cv.rect(D(MARGIN), D(y), D(CONTENT_W), D(19), PANEL2)
     draw_text(cv, MARGIN + 8, y + 4, "SUNDAY IN UTC", "SANSB", 11,
-              CRIMSON, 0.8)
+              GOLD, 0.8)
     items = [("08:00", "Spain polls open"),
              ("15:47", "Cygnus liftoff"),
              ("16:00", "Qatar GP lights out"),
@@ -592,7 +592,7 @@ def stat_tag(cv, x, y, text, size=9.5):
     """Key-number label at an image's bottom-left corner."""
     w = text_width(text, "SANSB", size) + 12
     cv.rect(D(x), D(y), D(w), D(size + 6.5), NAVY)
-    draw_text(cv, x + 6, y + 3, text, "SANSB", size, (250, 240, 200))
+    draw_text(cv, x + 6, y + 3, text, "SANSB", size, GOLD)
 
 
 def draw_lead(cv, story, x, y, w, h):
@@ -619,7 +619,7 @@ def draw_lead(cv, story, x, y, w, h):
     mx = bx + img_w * 176 / 350
     cv.rect(D(mx - 1), D(by - 4), D(2), D(19), GOLD)
     draw_text(cv, mx + 5, by + 12.5, "176 = MAJORITY", "SANSB", 9.5,
-              (140, 104, 28))
+              GOLD)
     # text column right
     tx = x + img_w + 16
     tw = w - img_w - 28
@@ -736,8 +736,7 @@ def draw_map_panel(cv, stories, x, y, w, h):
               (240, 210, 120))
     mx, my = x + 8, y + 32
     mw, mh = w - 16, h - 40
-    cv.vgrad(D(mx), D(my), D(mw), D(mh), (172, 204, 230),
-             (148, 184, 216))
+    cv.vgrad(D(mx), D(my), D(mw), D(mh), (22, 44, 78), (16, 32, 58))
     pins = [(s[0], s[9], s[10]) for s in stories]
     draw_world_map(cv, D(mx), D(my), D(mw), D(mh), pins)
     cv.frame(D(mx), D(my), D(mw), D(mh), FRAME, D(1))
